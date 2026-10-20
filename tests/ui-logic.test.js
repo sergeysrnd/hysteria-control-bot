@@ -1,0 +1,128 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {escapeHTML, bytes, ago, clientState, filterClients, activeJob, percent, memoryPercent, countLabel, profileAvailable, visibleJob, clientComment, commentUpdate, nodeTraffic, clientTraffic, trafficAmount, trafficLabel, trafficQuota, clientLimitLabel} from '../frontend/logic.js';
+const base = {id:1,username:'client_phone',remark:'Телефон',expireTime:253370736000000,deleted:0,online:false,quota:-1,download:0,upload:0,kickUtilTime:0};
+test('user controlled client names/comments cannot inject HTML', () => {
+  assert.equal(escapeHTML('<img src=x onerror="a()">&\''), '&lt;img src=x onerror=&quot;a()&quot;&gt;&amp;&#39;');
+});
+test('online on backup counts as online, not as offline primary', () => {
+  const a = {...base,replica:{online:true,quota:-1}};
+  assert.equal(clientState(a).label,'Подключён');
+  assert.equal(filterClients([a],'phone','online').length,1);
+});
+test('disabled and expired override stale online counters', () => {
+  assert.equal(clientState({...base,deleted:1,online:true}).label,'Отключён');
+  assert.equal(clientState({...base,expireTime:1,online:true}).label,'Срок истёк');
+});
+test('search includes comments and keeps disabled filtering independent', () => {
+  assert.equal(filterClients([{...base,deleted:1}], 'телеф','disabled').length,1);
+  assert.equal(filterClients([{...base,deleted:1}], 'no-match','disabled').length,0);
+});
+test('one exhausted node does not mean both nodes exhausted', () => {
+  assert.equal(clientState({...base,quota:10,upload:20,replica:{quota:10,upload:0,download:0}}).label,'Доступ открыт');
+  assert.equal(clientState({...base,quota:10,upload:20,replica:{quota:10,upload:20,download:0}}).label,'Лимит исчерпан');
+});
+test('unknown metrics are not displayed as zero', () => {
+  assert.equal(bytes(null),'—');
+  assert.equal(bytes(0),'0 МБ');
+  assert.equal(ago(null),'Ещё не обновлялось');
+});
+test('freshness and queued operations are explicit', () => {
+  assert.equal(ago(100,130),'30 сек. назад');
+  assert.equal(activeJob({jobs:[{status:'success'},{id:'q',status:'queued'}]}).id,'q');
+});
+test('memory uses percent for both nodes and preserves a real zero', () => {
+  assert.equal(memoryPercent({memoryUsed:620*1024**2,memoryTotal:2*1024**3}),'30%');
+  assert.equal(memoryPercent({memoryPercent:24}),'24%');
+  assert.equal(memoryPercent({memoryPercent:0,memoryUsed:1,memoryTotal:2}),'0%');
+  assert.equal(memoryPercent({memoryUsed:20,memoryTotal:null}),'Нет данных');
+  assert.equal(memoryPercent({memoryPercent:undefined}),'Нет данных');
+  assert.equal(percent(Infinity),'Нет данных');
+  assert.equal(percent(-2),'Нет данных');
+});
+test('memory prefers the same panel metric on both nodes', () => {
+  assert.equal(memoryPercent({memoryPercent:40.2,memoryUsed:1,memoryTotal:2}),'40%');
+  assert.equal(memoryPercent({memoryPercent:101,memoryUsed:1,memoryTotal:2}),'50%');
+});
+test('Russian client counts handle 1 2 5 and teens', () => {
+  for (const [n,label] of [[0,'0 клиентов'],[1,'1 клиент'],[2,'2 клиента'],[4,'4 клиента'],[5,'5 клиентов'],[11,'11 клиентов'],[21,'21 клиент'],[22,'22 клиента'],[114,'114 клиентов']]) assert.equal(countLabel(n),label);
+});
+test('an enabled disconnected client is not presented as broken', () => {
+  assert.equal(clientState(base).label,'Доступ открыт');
+  assert.equal(filterClients([{...base,deleted:1,online:true}],'','online').length,0);
+  assert.equal(filterClients([{...base,expireTime:1,online:true}],'','online').length,0);
+});
+test('expired and disabled clients cannot request a profile from the UI', () => {
+  assert.equal(profileAvailable(base),true);
+  assert.equal(profileAvailable({...base,deleted:1}),false);
+  assert.equal(profileAvailable({...base,expireTime:1}),false);
+});
+test('old operation banners expire while long running jobs stay visible', () => {
+  assert.equal(visibleJob({jobs:[{id:'old',status:'success',finished:10}]},200),undefined);
+  assert.equal(visibleJob({jobs:[{id:'recent',status:'partial',finished:150}]},200).id,'recent');
+  assert.equal(visibleJob({jobs:[{id:'old',status:'success',finished:190},{id:'running',status:'running',created:1}]},200).id,'running');
+});
+test('legacy automatic labels are hidden without changing stored comments', () => {
+  for (const remark of ['Telegram owner bot','telegram bot owner','  TELEGRAM   owner bot  ']) {
+    const account={...base,remark};
+    assert.equal(clientComment(account),'');
+    assert.equal(account.remark,remark);
+    assert.deepEqual(commentUpdate(account,''),{});
+  }
+});
+test('useful comments including longer text mentioning the bot remain visible and searchable', () => {
+  for (const remark of ['Телефон мамы','Ноутбук','Telegram owner bot — рабочий ПК','Алексей <тест>']) {
+    assert.equal(clientComment({...base,remark}),remark);
+    assert.equal(filterClients([{...base,remark}],remark,'all').length,1);
+  }
+  assert.equal(clientComment({}),'');
+  assert.equal(filterClients([{...base,remark:'Telegram owner bot'}],'owner','all').length,0);
+});
+test('comment edit preserves unchanged data but allows useful replacement and clearing', () => {
+  assert.deepEqual(commentUpdate({...base,remark:'Telegram owner bot'},'Телефон мамы'),{remark:'Телефон мамы'});
+  assert.deepEqual(commentUpdate({...base,remark:'Телефон мамы'},'Телефон мамы'),{});
+  assert.deepEqual(commentUpdate({...base,remark:'Телефон мамы'},''),{remark:''});
+});
+test('client traffic sums both directions on both nodes exactly once', () => {
+  const a={...base,download:100,upload:20,device:3,replica:{download:300,upload:40,device:2}};
+  assert.deepEqual(clientTraffic(a),{primary:120,backup:340,total:460,complete:true});
+  assert.equal(clientTraffic({...a,download:0,upload:0,replica:{download:0,upload:0}}).total,0);
+  assert.equal(trafficAmount(460),'<1 МБ');
+});
+test('missing node counters produce a lower bound instead of a complete zero', () => {
+  const a={...base,download:2*1024**3,upload:0,replica:null};
+  assert.equal(trafficLabel(a),'от 2 ГБ');
+  assert.equal(clientTraffic(a).complete,false);
+  assert.equal(nodeTraffic({download:1,upload:null}),null);
+  assert.equal(nodeTraffic({download:-1,upload:0}),null);
+  assert.equal(nodeTraffic({download:NaN,upload:0}),null);
+  assert.equal(trafficLabel({download:null,upload:null,replica:null}),'Нет данных');
+  assert.equal(clientTraffic({download:null,upload:null,replica:{download:12,upload:8}}).total,20);
+});
+test('combined traffic does not consume a shared quota across nodes', () => {
+  const a={...base,download:80,upload:0,quota:100,replica:{download:80,upload:0,quota:100}};
+  assert.equal(clientTraffic(a).total,160);
+  assert.equal(trafficQuota(a).percent,80);
+  assert.equal(trafficQuota(a.replica).percent,80);
+  assert.equal(clientState(a).label,'Доступ открыт');
+  assert.equal(clientLimitLabel(a),'0 МБ на сервер');
+  assert.equal(clientLimitLabel({...a,replica:{...a.replica,quota:200}}),'Разные лимиты');
+});
+test('quota bars handle zero exhausted unlimited and unknown limits', () => {
+  assert.equal(trafficQuota({download:0,upload:0,quota:0}).percent,100);
+  assert.equal(trafficQuota({download:20,upload:5,quota:10}).percent,100);
+  assert.equal(trafficQuota({download:20,upload:5,quota:-1}),null);
+  assert.equal(trafficQuota({download:20,upload:5}),null);
+  assert.equal(trafficQuota({download:null,upload:5,quota:10}),null);
+  assert.equal(clientLimitLabel({...base,replica:{quota:-1}}),'Без лимита');
+  assert.equal(clientLimitLabel({...base,replica:null}),'Лимиты по серверам');
+});
+test('traffic sorting includes backup usage preserves filters and puts unknown data last', () => {
+  const rows=[{...base,id:1,username:'client_a',download:50,upload:0,replica:{download:0,upload:0}},
+    {...base,id:2,username:'client_b',download:10,upload:0,replica:{download:90,upload:0}},
+    {...base,id:3,username:'client_c',download:null,upload:null,replica:null}];
+  assert.deepEqual(filterClients(rows,'','all','traffic').map(x=>x.id),[2,1,3]);
+  assert.deepEqual(filterClients(rows,'','all').map(x=>x.id),[1,2,3]);
+  assert.deepEqual(filterClients(rows,'client_a','all','traffic').map(x=>x.id),[1]);
+  assert.deepEqual(rows.map(x=>x.id),[1,2,3]);
+});

@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Exact public H-UI configuration identifier, not a credential"
+regexTarget = "secret"
+regexes = ['^HYSTERIA2_ENABLE$']

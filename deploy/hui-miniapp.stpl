@@ -1,0 +1,47 @@
+# Hestia-managed static owner Mini App and private API tunnel.
+server {
+    listen %ip%:%proxy_ssl_port% ssl;
+    server_name %domain_idn% %alias_idn%;
+    root %sdocroot%;
+    index index.html;
+    ssl_certificate %ssl_pem%;
+    ssl_certificate_key %ssl_key%;
+    if ($anti_replay = 307) { return 307 https://$host$request_uri; }
+    if ($anti_replay = 425) { return 425; }
+    include %home%/%user%/conf/web/%domain%/nginx.hsts.conf*;
+    error_log /var/log/%web_system%/domains/%domain%.error.log warn;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self' https://web.telegram.org https://*.telegram.org https://*.t.me; base-uri 'none'; form-action 'self'" always;
+    location ^~ /api/ {
+        access_log off;
+        error_log /var/log/%web_system%/domains/%domain%.api-error.log crit;
+        client_max_body_size 32k;
+        proxy_pass http://127.0.0.1:18121;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 20s;
+        proxy_buffering off;
+    }
+    location ^~ /assets/ {
+        try_files $uri =404;
+        access_log off;
+        expires 30d;
+    }
+    location = /index.html {
+        try_files $uri =404;
+        expires -1;
+    }
+    location / {
+        try_files $uri $uri/ /index.html;
+        expires -1;
+    }
+    location ^~ /.well-known/acme-challenge/ { root %sdocroot%; }
+    location ~ /\. { deny all; }
+    include %home%/%user%/conf/web/%domain%/nginx.ssl.conf_*;
+}

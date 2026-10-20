@@ -1,0 +1,95 @@
+export function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+export function bytes(value) {
+  if (value == null || !Number.isFinite(Number(value))) return '—';
+  if (value >= 1024 ** 3) return `${(value / 1024 ** 3).toLocaleString('ru-RU', {maximumFractionDigits:1})} ГБ`;
+  return `${Math.round(value / 1024 ** 2).toLocaleString('ru-RU')} МБ`;
+}
+export function ago(timestamp, now = Date.now() / 1000) {
+  if (!timestamp) return 'Ещё не обновлялось';
+  const n = Math.max(0, Math.round(now - timestamp));
+  if (n < 5) return 'только что';
+  if (n < 60) return `${n} сек. назад`;
+  if (n < 3600) return `${Math.floor(n / 60)} мин. назад`;
+  if (n < 86400) return `${Math.floor(n / 3600)} ч. назад`;
+  return new Date(timestamp * 1000).toLocaleString('ru-RU', {timeZone:'Europe/Moscow',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) + ' МСК';
+}
+export function clientState(a, now = Date.now()) {
+  if (a.deleted) return {label:'Отключён', tone:'muted'};
+  if (a.expireTime < now) return {label:'Срок истёк', tone:'warn'};
+  if (a.kickUtilTime > now) return {label:'Временно заблокирован', tone:'warn'};
+  const exhausted = x => x.quota >= 0 && x.download + x.upload >= x.quota;
+  if (exhausted(a) && (!a.replica || exhausted(a.replica))) return {label:'Лимит исчерпан', tone:'warn'};
+  return a.online || a.replica?.online ? {label:'Подключён', tone:'good'} : {label:'Доступ открыт', tone:'muted'};
+}
+export function percent(value) {
+  return value != null && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100
+    ? `${Math.round(Number(value))}%` : 'Нет данных';
+}
+export function memoryPercent(node) {
+  if (percent(node.memoryPercent) !== 'Нет данных') return percent(node.memoryPercent);
+  return node.memoryUsed != null && node.memoryTotal > 0
+    ? percent(node.memoryUsed / node.memoryTotal * 100) : 'Нет данных';
+}
+export function countLabel(count, forms = ['клиент','клиента','клиентов']) {
+  const n = Math.abs(count), last = n % 10, tail = n % 100;
+  return `${count} ${forms[tail >= 11 && tail <= 14 ? 2 : last === 1 ? 0 : last >= 2 && last <= 4 ? 1 : 2]}`;
+}
+export const profileAvailable = (a, now = Date.now()) => !a.deleted && a.expireTime >= now;
+export function visibleJob(state, now = Date.now() / 1000) {
+  return activeJob(state) || state?.jobs?.find(j => now - (j.finished || j.created) < 120);
+}
+export const activeJob = state => state?.jobs?.find(j => ['queued', 'running'].includes(j.status));
+export function clientComment(account) {
+  const value = typeof account.remark === 'string' ? account.remark : '';
+  const normalized = value.trim().replace(/\s+/g, ' ').toLowerCase();
+  return ['telegram owner bot', 'telegram bot owner'].includes(normalized) ? '' : value;
+}
+export function commentUpdate(account, value) {
+  // Hiding a legacy label must not overwrite stored metadata on unrelated edits.
+  return value === clientComment(account) ? {} : {remark:value};
+}
+export function nodeTraffic(node) {
+  const valid = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+  return node && valid(node.upload) && valid(node.download) ? node.upload + node.download : null;
+}
+export function clientTraffic(account) {
+  const primary = nodeTraffic(account), backup = nodeTraffic(account.replica);
+  const known = [primary, backup].filter(value => value != null);
+  return {primary, backup, total:known.length ? known.reduce((a,b) => a + b, 0) : null,
+    complete:known.length === 2};
+}
+export function trafficAmount(value) {
+  return value == null ? 'Нет данных' : value > 0 && value < 1024 ** 2 ? '<1 МБ' : bytes(value);
+}
+export function trafficLabel(account) {
+  const usage = clientTraffic(account);
+  return (usage.total != null && !usage.complete ? 'от ' : '') + trafficAmount(usage.total);
+}
+export function trafficQuota(node) {
+  const used = nodeTraffic(node), limit = node?.quota;
+  if (used == null || typeof limit !== 'number' || !Number.isFinite(limit) || limit < 0) return null;
+  return {used, limit, percent:limit === 0 ? 100 : Math.min(100, used / limit * 100)};
+}
+export function clientLimitLabel(account) {
+  const primary = account.quota, backup = account.replica?.quota;
+  if (typeof primary !== 'number' || typeof backup !== 'number' || !Number.isFinite(primary) || !Number.isFinite(backup)) return 'Лимиты по серверам';
+  if (primary < 0 && backup < 0) return 'Без лимита';
+  return primary === backup && primary >= 0 ? `${bytes(primary)} на сервер` : 'Разные лимиты';
+}
+export function filterClients(rows, search, filter, sort = 'name') {
+  const text = search.trim().toLowerCase();
+  return rows.filter(a => (!text || `${a.username} ${clientComment(a)}`.toLowerCase().includes(text)) &&
+    (filter === 'all' || (filter === 'online' && clientState(a).label === 'Подключён') ||
+      (filter === 'disabled' && a.deleted) || (filter === 'expired' && a.expireTime < Date.now())))
+    .sort((a,b) => {
+      if (sort === 'traffic') {
+        const av = clientTraffic(a).total, bv = clientTraffic(b).total;
+        if (av == null && bv != null) return 1;
+        if (bv == null && av != null) return -1;
+        if (av != null && bv != null && av !== bv) return bv - av;
+      }
+      return a.username.localeCompare(b.username);
+    });
+}

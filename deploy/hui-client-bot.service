@@ -1,0 +1,25 @@
+[Unit]
+Description=H-UI Telegram client management bot
+After=network-online.target h-ui.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hui-client-bot
+Group=hui-client-bot
+ExecStart=/usr/bin/python3 /opt/hui-client-bot/bot.py
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ReadWritePaths=/var/lib/hui-client-bot
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

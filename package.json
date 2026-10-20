@@ -1,0 +1,18 @@
+{
+  "name": "hysteria-control-bot",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite frontend --host 127.0.0.1 --port 4173",
+    "build": "vite build frontend --outDir ../dist --emptyOutDir",
+    "test": "node --test tests/ui-logic.test.js",
+    "test:preview": "node tests/fixture-server.mjs",
+    "test:python": "python tools/run_python_tests.py"
+  },
+  "devDependencies": {
+    "@phosphor-icons/core": "2.1.1",
+    "@fontsource/inter": "5.2.8",
+    "vite": "7.3.1"
+  }
+}

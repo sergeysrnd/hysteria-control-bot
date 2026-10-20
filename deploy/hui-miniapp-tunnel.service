@@ -1,0 +1,24 @@
+[Unit]
+Description=Private API tunnel for tgbot.batldc.ru
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hui-miniapp-tunnel
+Group=hui-miniapp-tunnel
+ExecStart=/usr/bin/ssh -NT -i /var/lib/hui-miniapp-tunnel/id_ed25519 -o UserKnownHostsFile=/var/lib/hui-miniapp-tunnel/known_hosts -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=20 -o ServerAliveCountMax=3 -L 127.0.0.1:18121:127.0.0.1:18120 hui-miniapp-tunnel@85.202.86.26
+Restart=always
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

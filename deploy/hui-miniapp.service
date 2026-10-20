@@ -1,0 +1,27 @@
+[Unit]
+Description=Hysteria owner Telegram Mini App API
+After=network-online.target h-ui.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hui-client-bot
+Group=hui-client-bot
+ExecStart=/usr/bin/python3 /opt/hui-miniapp/app.py
+Restart=on-failure
+RestartSec=5
+StateDirectory=hui-miniapp
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ReadWritePaths=/var/lib/hui-miniapp
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

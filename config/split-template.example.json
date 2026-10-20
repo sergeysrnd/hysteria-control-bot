@@ -1,0 +1,68 @@
+{
+  "log": {
+    "level": "warn",
+    "timestamp": true
+  },
+  "dns": {
+    "servers": [
+      {
+        "type": "udp",
+        "tag": "dns-remote",
+        "server": "1.1.1.1"
+      }
+    ],
+    "final": "dns-remote",
+    "strategy": "ipv4_only"
+  },
+  "inbounds": [
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "address": [
+        "172.19.0.1/30"
+      ],
+      "auto_route": true,
+      "strict_route": true,
+      "stack": "mixed"
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "hysteria2",
+      "tag": "vpn",
+      "server": "192.0.2.10",
+      "server_port": 443,
+      "tls": {
+        "enabled": true,
+        "server_name": "vpn.example.com",
+        "certificate": [
+          "PASTE_TRUSTED_HYSTERIA_PEM_CERTIFICATE"
+        ]
+      },
+      "password": "REPLACE_WITH_PRIMARY_HEALTHCHECK_PASSWORD"
+    },
+    {
+      "type": "direct",
+      "tag": "direct"
+    }
+  ],
+  "route": {
+    "rules": [
+      {
+        "action": "sniff"
+      },
+      {
+        "protocol": "dns",
+        "action": "hijack-dns"
+      },
+      {
+        "domain_suffix": [
+          "example.org"
+        ],
+        "outbound": "vpn"
+      }
+    ],
+    "final": "direct",
+    "auto_detect_interface": true
+  }
+}

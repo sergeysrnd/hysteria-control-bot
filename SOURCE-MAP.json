@@ -1,0 +1,347 @@
+{
+  "project": "hysteria-control-bot",
+  "snapshot_date": "2026-10-20",
+  "visibility": "private",
+  "authorization": "User approved private publication of this project in the current chat.",
+  "scope": [
+    "owned Telegram bot modules",
+    "owned Mini App frontend/API",
+    "offline tests",
+    "deployment templates",
+    "configuration examples",
+    "repository documentation and CI"
+  ],
+  "excluded": [
+    "working settings and client profiles",
+    "bot/panel/tunnel credentials and private keys",
+    "H-UI databases, live state, client inventories and logs",
+    "server backup archives and screenshot evidence",
+    "third-party H-UI/Hysteria/Amnezia source trees",
+    "installed npm dependencies and compiled assets",
+    "legacy live acceptance scripts that access production settings"
+  ],
+  "files": [
+    {
+      "path": ".gitattributes",
+      "provenance": "repository-support",
+      "origin": "prepared for this private repository",
+      "sha256": "39adffee3336afb7815d2e2217d083f91c4f7b1e107f3687b0171b1018e6379d"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "provenance": "repository-support",
+      "origin": "prepared for this private repository",
+      "sha256": "9225818385c82a21c1ec5a6728a29871b0f08dcac5538a41691841f1d2a9db1b"
+    },
+    {
+      "path": ".gitignore",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/.gitignore",
+      "sha256": "1605305ecd6b57dd5f8cdb27043531562545462e385ccd5fe8b854d979678e37",
+      "source_sha256": "45751633fd4ea2b1f50770fddf568e9816663f8d3665cfea216cf3c2acdfb306",
+      "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
+    },
+    {
+      "path": ".gitleaks.toml",
+      "provenance": "repository-support",
+      "origin": "explicitly added during repository maintenance",
+      "sha256": "da4f9bc9deaeeb419e757844776173068bf01b4bc5faa46112518d0071e77fed"
+    },
+    {
+      "path": "README.md",
+      "provenance": "repository-support",
+      "origin": "prepared for this private repository",
+      "sha256": "5a802ecbe49f4ca64c132fb4ae127edb1537e0e102e85fe17e3b9ee437a1f79c"
+    },
+    {
+      "path": "backend/app.py",
+      "provenance": "deployed-owned-source",
+      "origin": "deployed:backend/app.py",
+      "sha256": "6df1f681ee2ebc306c858b85959e0592664e5eaad0004dccaba40073532ddb65",
+      "source_sha256": "6df1f681ee2ebc306c858b85959e0592664e5eaad0004dccaba40073532ddb65"
+    },
+    {
+      "path": "backend/auth.py",
+      "provenance": "deployed-owned-source",
+      "origin": "deployed:backend/auth.py",
+      "sha256": "f6cf36a20d15effa567ba5fb347a4d5724ee6322ad81d37fa724ffa5a713c546",
+      "source_sha256": "f6cf36a20d15effa567ba5fb347a4d5724ee6322ad81d37fa724ffa5a713c546"
+    },
+    {
+      "path": "backend/engine.py",
+      "provenance": "deployed-owned-source",
+      "origin": "deployed:backend/engine.py",
+      "sha256": "6e728e33ac430f98d45684ad8e5d63a91a37e5388a5226ec6a0cdbd2592b6c6b",
+      "source_sha256": "6e728e33ac430f98d45684ad8e5d63a91a37e5388a5226ec6a0cdbd2592b6c6b"
+    },
+    {
+      "path": "bot/bot.py",
+      "provenance": "deployed-owned-source",
+      "origin": "deployed:bot/bot.py",
+      "sha256": "515aba1facc0a3a063a0d969e0d44064e80d984978b5255759dbc7b6e8f3fc48",
+      "source_sha256": "515aba1facc0a3a063a0d969e0d44064e80d984978b5255759dbc7b6e8f3fc48"
+    },
+    {
+      "path": "bot/capabilities.py",
+      "provenance": "deployed-owned-source",
+      "origin": "deployed:bot/capabilities.py",
+      "sha256": "2d7d22a00b8959d157de51e9d7f0085f971f4629d728108d7138b4b1802ec0f7",
+      "source_sha256": "2d7d22a00b8959d157de51e9d7f0085f971f4629d728108d7138b4b1802ec0f7"
+    },
+    {
+      "path": "bot/ha.py",
+      "provenance": "deployed-owned-source",
+      "origin": "deployed:bot/ha.py",
+      "sha256": "46b3865d6ab2cf00b024661d10f7d2afd582208293dd4dc85dd96af2cdf03213",
+      "source_sha256": "46b3865d6ab2cf00b024661d10f7d2afd582208293dd4dc85dd96af2cdf03213"
+    },
+    {
+      "path": "bot/inventory.md",
+      "provenance": "deployed-owned-source",
+      "origin": "deployed:bot/inventory.md",
+      "sha256": "6fe5e9f04c18fa567c5051ae1ae35bcd158134ae2a4a21bee5dc54433bea1804",
+      "source_sha256": "6fe5e9f04c18fa567c5051ae1ae35bcd158134ae2a4a21bee5dc54433bea1804"
+    },
+    {
+      "path": "bot/navigation.py",
+      "provenance": "deployed-owned-source",
+      "origin": "deployed:bot/navigation.py",
+      "sha256": "7f717e748f78c86f66d073ee0dcdcf25f69587b7a78ee5b0fede32cb43a17acb",
+      "source_sha256": "12d6d935defc9f10cef1385f4176de93a68668feca0d0178d82cfbdfb9a70cde",
+      "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
+    },
+    {
+      "path": "bot/operations.py",
+      "provenance": "deployed-owned-source",
+      "origin": "deployed:bot/operations.py",
+      "sha256": "1d02a1ad93bf479309f65284fcd5c5fbb3d04cc5041b89d91a1b61fc97845bc5",
+      "source_sha256": "1d02a1ad93bf479309f65284fcd5c5fbb3d04cc5041b89d91a1b61fc97845bc5"
+    },
+    {
+      "path": "bot/probe_check.py",
+      "provenance": "deployed-owned-source",
+      "origin": "deployed:bot/probe_check.py",
+      "sha256": "433cfb0741d9c5994a7494a0f14e517bb163465999b80c0f466e3a05c344fcc8",
+      "source_sha256": "433cfb0741d9c5994a7494a0f14e517bb163465999b80c0f466e3a05c344fcc8"
+    },
+    {
+      "path": "config/settings.example.json",
+      "provenance": "repository-support",
+      "origin": "prepared for this private repository",
+      "sha256": "5d79c8437cc7f4fc9754cb9eeac7d38016c0ffd71bdb340fe37ed48703593886"
+    },
+    {
+      "path": "config/split-template.example.json",
+      "provenance": "repository-support",
+      "origin": "prepared for this private repository",
+      "sha256": "3e0106bbba929f630e6adecb5c9a2e14cce1fb6f1b78ac8a98683c817b5a56a2"
+    },
+    {
+      "path": "deploy/hui-client-bot.service",
+      "provenance": "deployed-owned-source",
+      "origin": "deployed:deploy/hui-client-bot.service",
+      "sha256": "fe46ece0b3019928c17efff2b231443d36407cd5bf8c267f95562a82454e2e3f",
+      "source_sha256": "fe46ece0b3019928c17efff2b231443d36407cd5bf8c267f95562a82454e2e3f"
+    },
+    {
+      "path": "deploy/hui-miniapp-tunnel.service",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/deploy/hui-miniapp-tunnel.service",
+      "sha256": "838b6bf09bc6cf88efc6aad0d4d303ecf605351cb40aa23813609e15a36b6bd1",
+      "source_sha256": "838b6bf09bc6cf88efc6aad0d4d303ecf605351cb40aa23813609e15a36b6bd1"
+    },
+    {
+      "path": "deploy/hui-miniapp.service",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/deploy/hui-miniapp.service",
+      "sha256": "48fbd17f258aa0207deaae6820c2692bc5065cb5195ec6ff0fe6518c2ac6f7f8",
+      "source_sha256": "48fbd17f258aa0207deaae6820c2692bc5065cb5195ec6ff0fe6518c2ac6f7f8"
+    },
+    {
+      "path": "deploy/hui-miniapp.stpl",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/deploy/hui-miniapp.stpl",
+      "sha256": "0fb6b30ff2a16b414fa0db3b993eff8c550999b600782d42a6799fb6f58e3549",
+      "source_sha256": "0fb6b30ff2a16b414fa0db3b993eff8c550999b600782d42a6799fb6f58e3549"
+    },
+    {
+      "path": "deploy/hui-miniapp.tpl",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/deploy/hui-miniapp.tpl",
+      "sha256": "2cd562c32c02a0ddfcbfb742038ea1076db64e6d010d689ce96dc43a8b80ef05",
+      "source_sha256": "2cd562c32c02a0ddfcbfb742038ea1076db64e6d010d689ce96dc43a8b80ef05"
+    },
+    {
+      "path": "deploy/publish-web.sh",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/deploy/publish-web.sh",
+      "sha256": "b6b4a8bec4e7562c64b6d06c3438056274124c781519dbcf7906d303f4ccb169",
+      "source_sha256": "b6b4a8bec4e7562c64b6d06c3438056274124c781519dbcf7906d303f4ccb169"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "provenance": "repository-support",
+      "origin": "prepared for this private repository",
+      "sha256": "d83d5ba94cb4c5a75188a0d12997c69d1afc16307f1228e8085db9dd5b2d2871"
+    },
+    {
+      "path": "docs/OPERATIONS.md",
+      "provenance": "repository-support",
+      "origin": "prepared for this private repository",
+      "sha256": "213b5123deb3b55a895502d7f0b20014b8e5953658ee7d5e5835b61a57605f8a"
+    },
+    {
+      "path": "docs/TESTING.md",
+      "provenance": "repository-support",
+      "origin": "prepared for this private repository",
+      "sha256": "027d52f000e18c53819076fc264265cd9a367a6810244e8e054f5fb51e8be626"
+    },
+    {
+      "path": "frontend/app.js",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/frontend/app.js",
+      "sha256": "00b4faf48a2c0378662666febac2b5e6cc933f29dc72417fd5bfddbff1c77ba3",
+      "source_sha256": "5561b997e1f0b88ca55f71d1692eeb238dc6264d62907deec5124f67eeec8e18",
+      "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
+    },
+    {
+      "path": "frontend/index.html",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/frontend/index.html",
+      "sha256": "a894547ce297601a44042b736d039f07a470d9cb133dd9ebdfd90378a54194ae",
+      "source_sha256": "a894547ce297601a44042b736d039f07a470d9cb133dd9ebdfd90378a54194ae"
+    },
+    {
+      "path": "frontend/logic.js",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/frontend/logic.js",
+      "sha256": "1c26860f495cf4a9504360844693c6b165e674daec640a32d56302ae4d249c5f",
+      "source_sha256": "1c26860f495cf4a9504360844693c6b165e674daec640a32d56302ae4d249c5f"
+    },
+    {
+      "path": "frontend/public/third-party-licenses.txt",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/frontend/public/third-party-licenses.txt",
+      "sha256": "f4c5f10cf2a3425798a103e4de1de3d5be2d268c592be9f971f31891c48bca48",
+      "source_sha256": "3cb7033490175abc41c160de5d2750a875b68231dc5db3a2414812122343bf71",
+      "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
+    },
+    {
+      "path": "frontend/style.css",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/frontend/style.css",
+      "sha256": "beb2cb57d2e471f393add72b0cedc1cdd8905e64276ac4364d891806a51f4aec",
+      "source_sha256": "a27ca4aeea36cdbd5efe3473b7c0c836301d55ab23350d0b76bef149c2b668a7",
+      "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
+    },
+    {
+      "path": "package-lock.json",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/package-lock.json",
+      "sha256": "6eb9e2f7e79f58970aa1efe098c4f86f4913f5fb86102d718a1f83d2a3ee5f0d",
+      "source_sha256": "4b4a16fca9b8d093ca475af40ccdd7b03b31b28c6ae520c850af2b648f1a40b3",
+      "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
+    },
+    {
+      "path": "package.json",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/package.json",
+      "sha256": "11958bec3b756674b5a1cdc17f1a1140188da17385bc76a7d25cf36c34289653",
+      "source_sha256": "8806fa733811030d8098434d7c199d38a51c95ac61bca864badb31d351e0aa7d",
+      "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
+    },
+    {
+      "path": "tests/bot/test_auth.py",
+      "provenance": "deployed-owned-source",
+      "origin": "deployed:bot/review-inventory/test_auth.py",
+      "sha256": "b7a2a0a9b3f56139e9779905c630d867f5089fcb9b60b2e0d6e41398cb1b2f2e",
+      "source_sha256": "b7a2a0a9b3f56139e9779905c630d867f5089fcb9b60b2e0d6e41398cb1b2f2e"
+    },
+    {
+      "path": "tests/bot/test_commands.py",
+      "provenance": "deployed-owned-source",
+      "origin": "deployed:bot/review-inventory/test_commands.py",
+      "sha256": "e58afd4c99eb2ece4f608b29918e8ef800470d0dd5652dff803391e8fa2e9dcc",
+      "source_sha256": "7ad0e3f16d18c1b9435efb424ec7188f9e09233bc299a96e85b454d096d1000b",
+      "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
+    },
+    {
+      "path": "tests/bot/test_navigation.py",
+      "provenance": "deployed-owned-source",
+      "origin": "deployed:bot/review-inventory/test_navigation.py",
+      "sha256": "eb2c7e75119af95696ab73194604da90ff0f060dad1c56478ad3800cbba2b774",
+      "source_sha256": "eb2c7e75119af95696ab73194604da90ff0f060dad1c56478ad3800cbba2b774"
+    },
+    {
+      "path": "tests/bot/test_restart_controls.py",
+      "provenance": "deployed-owned-source",
+      "origin": "deployed:bot/review-inventory/test_restart_controls.py",
+      "sha256": "f90f6c2a41aea91af4e3c0a2e05cdd03f46b730aaf22d3b01fe2cd8bf7355575",
+      "source_sha256": "eb1f8c414cb83b43d4dd218c2589b1431b4cb0ff930dbba3519490877452b284",
+      "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
+    },
+    {
+      "path": "tests/bot/test_start_recovery.py",
+      "provenance": "deployed-owned-source",
+      "origin": "deployed:bot/review-inventory/test_start_recovery.py",
+      "sha256": "0cb9dc0f28d25909900254971f1e5167b503370e66b15926efe741cea4b27efb",
+      "source_sha256": "545725445e1723c4f07ca433256a977085abef136f4950319666033709cea269",
+      "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
+    },
+    {
+      "path": "tests/fixture-server.mjs",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/tests/fixture-server.mjs",
+      "sha256": "319d7609478a77d46e00315af05c440fe12464e05a1ddb11247d2bfd4862edab",
+      "source_sha256": "319d7609478a77d46e00315af05c440fe12464e05a1ddb11247d2bfd4862edab"
+    },
+    {
+      "path": "tests/run_bot_regression.py",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/tests/run_bot_regression.py",
+      "sha256": "3ba7349c5ff5bce4ec9b809a107f012874575dd952bc7f461fa19167379de66a",
+      "source_sha256": "5bc0004fbd9857ce7a76c946c88522afa7e78e20b4251dcbcaba0e17ffbdebfc",
+      "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
+    },
+    {
+      "path": "tests/test_backend.py",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/tests/test_backend.py",
+      "sha256": "cfe37d8d11cda382b094fc1b7e6cb24c107902885a41aa43865daa9d72691d2a",
+      "source_sha256": "cfe37d8d11cda382b094fc1b7e6cb24c107902885a41aa43865daa9d72691d2a"
+    },
+    {
+      "path": "tests/test_bot_create.py",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/tests/test_bot_create.py",
+      "sha256": "740018e1effdfc4012f919d91ce7fca77bb22a3ed1f938c871bd07596a0f249d",
+      "source_sha256": "5bb33e6d92980e8b8489685568008e3d6bfbe13e2325f8eaed0e2d18fe54f150",
+      "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
+    },
+    {
+      "path": "tests/ui-logic.test.js",
+      "provenance": "local-owned-source",
+      "origin": "hysteria-mini-app/tests/ui-logic.test.js",
+      "sha256": "50620231887b49974079eb85254a46e77395904e795d626b089cfc70a0df96a7",
+      "source_sha256": "50620231887b49974079eb85254a46e77395904e795d626b089cfc70a0df96a7"
+    },
+    {
+      "path": "tools/check_source_package.py",
+      "provenance": "repository-support",
+      "origin": "prepared for this private repository",
+      "sha256": "2dbea47e84c8b37ed0512e8aae60b5169e7927051e193e31131e102980504461"
+    },
+    {
+      "path": "tools/run_python_tests.py",
+      "provenance": "repository-support",
+      "origin": "prepared for this private repository",
+      "sha256": "dd68b8957cbe1bb888839ad7f4fc413a5999a22951a03c215bddfe3a3e5aecb8"
+    },
+    {
+      "path": "tools/update_source_map.py",
+      "provenance": "repository-support",
+      "origin": "explicitly added during repository maintenance",
+      "sha256": "f7971c80a848779b1111916207354c0f70c84e8b9af9c0f874e8680c4af87337"
+    }
+  ]
+}

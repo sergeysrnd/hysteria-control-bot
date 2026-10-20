@@ -1,0 +1,205 @@
+{
+  "bot_token": "YOUR_TELEGRAM_BOT_TOKEN",
+  "owner_id": 0,
+  "panel_url": "https://127.0.0.1:8081",
+  "panel_username": "REPLACE_WITH_PANEL_USERNAME",
+  "panel_password": "REPLACE_WITH_PANEL_PASSWORD",
+  "panel_certificate": "PASTE_TRUSTED_PANEL_PEM_CERTIFICATE",
+  "server": "192.0.2.10",
+  "template": {
+    "log": {
+      "level": "warn",
+      "timestamp": true
+    },
+    "dns": {
+      "servers": [
+        {
+          "type": "udp",
+          "tag": "dns-remote",
+          "server": "1.1.1.1"
+        }
+      ],
+      "final": "dns-remote",
+      "strategy": "ipv4_only"
+    },
+    "inbounds": [
+      {
+        "type": "tun",
+        "tag": "tun-in",
+        "address": [
+          "172.19.0.1/30"
+        ],
+        "auto_route": true,
+        "strict_route": true,
+        "stack": "mixed"
+      }
+    ],
+    "outbounds": [
+      {
+        "type": "hysteria2",
+        "tag": "vpn",
+        "server": "192.0.2.10",
+        "server_port": 443,
+        "tls": {
+          "enabled": true,
+          "server_name": "vpn.example.com",
+          "certificate": [
+            "PASTE_TRUSTED_HYSTERIA_PEM_CERTIFICATE"
+          ]
+        },
+        "password": "REPLACE_WITH_PRIMARY_HEALTHCHECK_PASSWORD"
+      }
+    ],
+    "route": {
+      "rules": [
+        {
+          "action": "sniff"
+        },
+        {
+          "protocol": "dns",
+          "action": "hijack-dns"
+        }
+      ],
+      "final": "vpn",
+      "auto_detect_interface": true
+    }
+  },
+  "health_config": {
+    "log": {
+      "level": "warn",
+      "timestamp": true
+    },
+    "dns": {
+      "servers": [
+        {
+          "type": "udp",
+          "tag": "dns-remote",
+          "server": "1.1.1.1"
+        }
+      ],
+      "final": "dns-remote",
+      "strategy": "ipv4_only"
+    },
+    "inbounds": [
+      {
+        "type": "tun",
+        "tag": "tun-in",
+        "address": [
+          "172.19.0.1/30"
+        ],
+        "auto_route": true,
+        "strict_route": true,
+        "stack": "mixed"
+      }
+    ],
+    "outbounds": [
+      {
+        "type": "hysteria2",
+        "tag": "vpn",
+        "server": "192.0.2.10",
+        "server_port": 443,
+        "tls": {
+          "enabled": true,
+          "server_name": "vpn.example.com",
+          "certificate": [
+            "PASTE_TRUSTED_HYSTERIA_PEM_CERTIFICATE"
+          ]
+        },
+        "password": "REPLACE_WITH_PRIMARY_HEALTHCHECK_PASSWORD"
+      }
+    ],
+    "route": {
+      "rules": [
+        {
+          "action": "sniff"
+        },
+        {
+          "protocol": "dns",
+          "action": "hijack-dns"
+        }
+      ],
+      "final": "vpn",
+      "auto_detect_interface": true
+    }
+  },
+  "probe_binary": "/usr/local/bin/sing-box",
+  "replica": {
+    "server": "192.0.2.20",
+    "label": "Резервный",
+    "panel_url": "https://127.0.0.1:18082",
+    "panel_username": "REPLACE_WITH_REPLICA_PANEL_USERNAME",
+    "panel_password": "REPLACE_WITH_REPLICA_PANEL_PASSWORD",
+    "panel_certificate": "PASTE_TRUSTED_REPLICA_PANEL_PEM_CERTIFICATE",
+    "health_config": {
+      "log": {
+        "level": "warn",
+        "timestamp": true
+      },
+      "dns": {
+        "servers": [
+          {
+            "type": "udp",
+            "tag": "dns-remote",
+            "server": "1.1.1.1"
+          }
+        ],
+        "final": "dns-remote",
+        "strategy": "ipv4_only"
+      },
+      "inbounds": [
+        {
+          "type": "tun",
+          "tag": "tun-in",
+          "address": [
+            "172.19.0.1/30"
+          ],
+          "auto_route": true,
+          "strict_route": true,
+          "stack": "mixed"
+        }
+      ],
+      "outbounds": [
+        {
+          "type": "hysteria2",
+          "tag": "vpn",
+          "server": "192.0.2.20",
+          "server_port": 443,
+          "tls": {
+            "enabled": true,
+            "server_name": "vpn.example.com",
+            "certificate": [
+              "PASTE_TRUSTED_HYSTERIA_PEM_CERTIFICATE"
+            ]
+          },
+          "password": "REPLACE_WITH_BACKUP_HEALTHCHECK_PASSWORD"
+        }
+      ],
+      "route": {
+        "rules": [
+          {
+            "action": "sniff"
+          },
+          {
+            "protocol": "dns",
+            "action": "hijack-dns"
+          }
+        ],
+        "final": "vpn",
+        "auto_detect_interface": true
+      }
+    },
+    "outbound": {
+      "type": "hysteria2",
+      "tag": "vpn-backup",
+      "server": "192.0.2.20",
+      "server_port": 443,
+      "tls": {
+        "enabled": true,
+        "server_name": "vpn.example.com",
+        "certificate": [
+          "PASTE_TRUSTED_HYSTERIA_PEM_CERTIFICATE"
+        ]
+      }
+    }
+  }
+}
