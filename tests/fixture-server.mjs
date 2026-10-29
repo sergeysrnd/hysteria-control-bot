@@ -2,8 +2,10 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {randomBytes} from 'node:crypto';
 const root = path.resolve('dist');
 const now = () => Date.now()/1000;
+const downloads = new Map();
 const sample = (id,username,extra={}) => ({id,username,quota:-1,download:512*1024**2,upload:20*1024**2,expireTime:253370736000000,kickUtilTime:0,deviceNo:3,deleted:0,online:false,device:0,remark:'',revision:'fixture-'+id,replica:{upload:0,download:0,device:0,deviceNo:3,online:false,quota:-1},activity:{online:false,complete:true,checkedAt:Date.now(),lastSeenAt:Date.now()-600000,lastConnectedAt:Date.now()-3600000},...extra});
 const state = {
   nodes:[
@@ -16,6 +18,14 @@ const state = {
 const server = http.createServer(async(req,res) => {
   const send = (code,data,type='application/json') => {res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store'});res.end(type==='application/json'?JSON.stringify(data):data);};
   const u = new URL(req.url,'http://127.0.0.1');
+  if(u.pathname.startsWith('/api/download/')) {
+    const [, , , token, name]=u.pathname.split('/'), file=downloads.get(token);
+    if(!file || file.name!==name || file.uses>=3)return send(410,{error:'Expired'});
+    if(req.method!=='HEAD')file.uses++;
+    const body=JSON.stringify(file.content);
+    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Content-Length':Buffer.byteLength(body),'Content-Disposition':`attachment; filename="${file.name}"`,'Access-Control-Allow-Origin':'https://web.telegram.org','Access-Control-Expose-Headers':'Content-Disposition','Cache-Control':'no-store'});
+    res.end(req.method==='HEAD'?'':body);return;
+  }
   if(u.pathname === '/fixture-telegram.js') return send(200,`window.Telegram={WebApp:{initData:'fixture-only-local',ready(){},expand(){},setHeaderColor(){},setBackgroundColor(){},isVersionAtLeast(){return false},BackButton:{show(){},hide(){},onClick(){}},onEvent(){}}}`, 'application/javascript');
   if(u.pathname === '/api/session') return send(200,{token:'fixture-owner-token'});
   if(u.pathname === '/api/state') {
@@ -45,6 +55,11 @@ const server = http.createServer(async(req,res) => {
         a.replica={...a.replica,quota:a.quota,deviceNo:a.deviceNo};
       }
       if(action==='probe')for(const n of state.nodes)n.probe={ok:true,checked:now(),seconds:2};
+      if(action==='download') {
+        const a=state.clients.find(x=>x.id===data.id), name=`sing-box-${data.mode||'full'}-${a.username}.json`, ticket=randomBytes(32).toString('base64url');
+        downloads.set(ticket,{name,content:{fixture:true,mode:data.mode||'full'},uses:0});
+        j.result={download:{url:`http://127.0.0.1:4173/api/download/${ticket}/${name}`,name}};
+      }
       j.status='success';j.message='Готово · оба сервера обновлены';j.finished=now();j.current=2;
     },action==='probe'?10000:1000);
     return;

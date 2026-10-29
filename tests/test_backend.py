@@ -92,7 +92,7 @@ class JobTests(unittest.TestCase):
         self.assertEqual(self.jobs.snapshot()['jobs'][0]['status'],'partial')
     def test_download_scoped_expiring_and_not_persisted(self):
         j=self.jobs.enqueue('download',{},'download-key-123456789');self.jobs.run_one(j['id'],{})
-        result=self.jobs.snapshot()['jobs'][0]['result'];token=result['download']['url'].rsplit('/',1)[1]
+        result=self.jobs.snapshot()['jobs'][0]['result'];token=result['download']['url'].split('/api/download/',1)[1].split('/')[0]
         self.assertEqual(self.jobs.file(token)[1],b'{"test":true}')
         persisted=self.jobs.db.execute('SELECT payload FROM jobs').fetchone()[0]
         self.assertNotIn(token,persisted);self.assertNotIn('result',json.loads(persisted))
@@ -133,6 +133,25 @@ class HttpTests(unittest.TestCase):
     def test_unknown_download_not_found_or_gone(self):
         self.assertEqual(self.request('/api/download/not-valid')[0],404)
         self.assertEqual(self.request('/api/download/'+'a'*43)[0],410)
+    def test_first_download_has_named_json_url_and_telegram_headers(self):
+        self.jobs.engine=FakeEngine()
+        job=self.jobs.enqueue('download',{},'named-first-download-12345')
+        self.jobs.run_one(job['id'],{})
+        result=next(j for j in self.jobs.snapshot()['jobs'] if j['id']==job['id'])['result']['download']
+        path=urllib.parse.urlsplit(result['url']).path
+        self.assertTrue(path.endswith('/fixture.json'),'Download URL itself must retain the .json filename')
+        for method in ['HEAD','HEAD','HEAD','HEAD','GET']:
+            conn=http.client.HTTPConnection('127.0.0.1',self.server.server_port,timeout=3)
+            conn.request(method,path)
+            response=conn.getresponse();body=response.read()
+            self.assertEqual(response.status,200)
+            self.assertEqual(response.getheader('Content-Disposition'),'attachment; filename="fixture.json"')
+            self.assertEqual(response.getheader('Content-Type'),'application/json; charset=utf-8')
+            self.assertEqual(response.getheader('Access-Control-Allow-Origin'),'https://web.telegram.org')
+            self.assertEqual(response.getheader('Access-Control-Expose-Headers'),'Content-Disposition')
+            self.assertEqual(body,b'' if method=='HEAD' else b'{"test":true}')
+            conn.close()
+        self.assertIsNone(self.request('/api/state')[2].get('Access-Control-Allow-Origin'))
 
 
 class AdapterTests(unittest.TestCase):

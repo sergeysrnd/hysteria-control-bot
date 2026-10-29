@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite frontend --host 127.0.0.1 --port 4173",
     "build": "vite build frontend --outDir ../dist --emptyOutDir",
-    "test": "node --test tests/ui-logic.test.js",
+    "test": "node --test tests/ui-logic.test.js tests/download.test.js",
     "test:preview": "node tests/fixture-server.mjs",
     "test:python": "python tools/run_python_tests.py"
   },

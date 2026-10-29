@@ -1,4 +1,5 @@
 import './style.css';
+import {saveProfile} from './download.js';
 import '@fontsource/inter/cyrillic-400.css';
 import '@fontsource/inter/cyrillic-500.css';
 import '@fontsource/inter/cyrillic-600.css';
@@ -236,14 +237,12 @@ function showRetry(message) {
 }
 
 async function downloadFile(download) {
-  if (tg?.isVersionAtLeast?.('8.0') && tg.downloadFile) {
-    tg.downloadFile({url:download.url,file_name:download.name}, accepted => { if (!accepted) toast('Скачивание отменено. При необходимости отправь профиль в чат.'); });
-  } else {
-    const response = await fetch(download.url, {cache:'no-store'});
-    if (!response.ok) throw new Error('Ссылка истекла. Нажми «Скачать настройки» ещё раз.');
-    const blob = await response.blob(), url = URL.createObjectURL(blob), a = document.createElement('a');
-    a.href = url; a.download = download.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
-  }
+  const response = await fetch(download.url, {method:'HEAD',cache:'no-store'});
+  if (!response.ok) throw new Error(response.status === 410 ? 'Ссылка истекла. Нажми «Скачать настройки» ещё раз.' : 'Не удалось получить файл настроек. Попробуй скачать его заново.');
+  if (!response.headers.get('Content-Type')?.startsWith('application/json') ||
+      !response.headers.get('Content-Disposition')?.includes(`filename="${download.name}"`)) throw new Error('Сервер не вернул файл настроек JSON. Попробуй скачать его заново.');
+  saveProfile(download, {telegram:tg, document, origin:location.origin,
+    cancelled:() => toast('Скачивание отменено. При необходимости отправь профиль в чат.')});
 }
 
 async function refreshState() {

@@ -122,11 +122,14 @@ class Jobs:
             result = self.engine.execute(job['action'], data, lambda m, i, n: self.progress(jid, m, i, n))
             if '_file' in result:
                 name, content = result.pop('_file')
+                name = re.sub(r'[^A-Za-z0-9_.-]', '_', name)
+                if not name.lower().endswith('.json'):
+                    raise ValueError('Не удалось подготовить файл настроек JSON.')
                 ticket = secrets.token_urlsafe(32)
                 with self.lock:
                     self.files = {k: v for k, v in self.files.items() if v['expires'] > time.time()}
                     self.files[ticket] = {'name': name, 'content': content, 'expires': time.time() + 120, 'uses': 0}
-                result['download'] = {'url': ORIGIN + '/api/download/' + ticket, 'name': name}
+                result['download'] = {'url': ORIGIN + '/api/download/' + ticket + '/' + name, 'name': name}
             status = result.pop('status', 'success')
             message = result.get('message', 'Готово')
         except Exception as error:
@@ -179,6 +182,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('X-Content-Type-Options', 'nosniff')
         if filename:
             self.send_header('Content-Disposition', 'attachment; filename="' + re.sub(r'[^A-Za-z0-9_.-]', '_', filename) + '"')
+            self.send_header('Access-Control-Allow-Origin', 'https://web.telegram.org')
+            self.send_header('Access-Control-Expose-Headers', 'Content-Disposition')
         self.end_headers()
         if not head:
             self.wfile.write(body)
@@ -198,12 +203,15 @@ class Handler(BaseHTTPRequestHandler):
             if self.command in ('GET', 'HEAD') and path == '/api/health':
                 return self.response(200, {'ok': True}, head=head)
             if self.command in ('GET', 'HEAD') and path.startswith('/api/download/'):
-                token = path.removeprefix('/api/download/')
-                if not re.fullmatch(r'[A-Za-z0-9_-]{40,64}', token):
+                parts = path.removeprefix('/api/download/').split('/')
+                token = parts[0]
+                if len(parts) > 2 or not re.fullmatch(r'[A-Za-z0-9_-]{40,64}', token):
                     return self.response(404, {'error': 'Ссылка недействительна'}, head=head)
                 value = self.server.jobs.file(token, consume=not head)
                 if not value:
                     return self.response(410, {'error': 'Ссылка истекла. Скачай профиль заново из карточки.'}, head=head)
+                if len(parts) == 2 and parts[1] != value[0]:
+                    return self.response(404, {'error': 'Ссылка недействительна'}, head=head)
                 return self.response(200, value[1], filename=value[0], head=head)
             body = {}
             if self.command == 'POST':

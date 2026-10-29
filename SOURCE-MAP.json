@@ -63,8 +63,9 @@
       "path": "backend/app.py",
       "provenance": "deployed-owned-source",
       "origin": "deployed:backend/app.py",
-      "sha256": "6df1f681ee2ebc306c858b85959e0592664e5eaad0004dccaba40073532ddb65",
-      "source_sha256": "6df1f681ee2ebc306c858b85959e0592664e5eaad0004dccaba40073532ddb65"
+      "sha256": "51bac25e5724dd10e171de29e48cc717f941be7fd6f38edec10223946731785e",
+      "source_sha256": "6df1f681ee2ebc306c858b85959e0592664e5eaad0004dccaba40073532ddb65",
+      "adaptation": "Keep JSON filenames in download URLs and provide Telegram file-response headers."
     },
     {
       "path": "backend/auth.py",
@@ -202,15 +203,21 @@
       "path": "docs/TESTING.md",
       "provenance": "repository-support",
       "origin": "prepared for this private repository",
-      "sha256": "f2540c19e8e2b15b2a8daded5360756124e9a885fb994325f5f82f75fdcee708"
+      "sha256": "3043339fb8049da80dbf0d59a32f07b1e0cb1aab84558d6f6b4298f7cc8dcbb1"
     },
     {
       "path": "frontend/app.js",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/frontend/app.js",
-      "sha256": "fb38d596225168fd6dd53a865718130a48c3c58b61ce48f390b564046fefa545",
+      "sha256": "91d20d81cd5ccd5f4e12c5e339170324f98a2aef77484d69df153223b4ce8ee4",
       "source_sha256": "5561b997e1f0b88ca55f71d1692eeb238dc6264d62907deec5124f67eeec8e18",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
+    },
+    {
+      "path": "frontend/download.js",
+      "provenance": "local-owned-source",
+      "origin": "Own profile download implementation and regression tests, 2026-10-29",
+      "sha256": "2388357f53e1da08dc17a9189fcf506235734e4be8ea0795159eea5a3827d2ad"
     },
     {
       "path": "frontend/index.html",
@@ -255,7 +262,7 @@
       "path": "package.json",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/package.json",
-      "sha256": "11958bec3b756674b5a1cdc17f1a1140188da17385bc76a7d25cf36c34289653",
+      "sha256": "91613227566b9e801b4953f96ac7a76f0923b857277fcafcf06856f1c87c0d1f",
       "source_sha256": "8806fa733811030d8098434d7c199d38a51c95ac61bca864badb31d351e0aa7d",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
@@ -298,10 +305,16 @@
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
     {
+      "path": "tests/download.test.js",
+      "provenance": "local-owned-source",
+      "origin": "Own profile download implementation and regression tests, 2026-10-29",
+      "sha256": "d65b13e68ae907c93e707b572efb12edfc7108f3e8fc4b7894c99db3d89143f6"
+    },
+    {
       "path": "tests/fixture-server.mjs",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/tests/fixture-server.mjs",
-      "sha256": "9ba58f847f9c7d4c6c82cb8cc493b2d8ba58a9b06357ec44fc244d416d51d6c4",
+      "sha256": "37b363a377473baac8274da5c4f44f9921e47512f354898115428552e937c147",
       "source_sha256": "319d7609478a77d46e00315af05c440fe12464e05a1ddb11247d2bfd4862edab",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
@@ -323,7 +336,7 @@
       "path": "tests/test_backend.py",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/tests/test_backend.py",
-      "sha256": "8b5409df20ee7190ecd2fc803bcd0fb11c76fc08710bf71e1a78d14abe6a6f72",
+      "sha256": "c85da1ace3e2ceafdead21560f4b812a97b265bc49c02467ef9605c09942d927",
       "source_sha256": "cfe37d8d11cda382b094fc1b7e6cb24c107902885a41aa43865daa9d72691d2a",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
