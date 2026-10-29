@@ -12,5 +12,8 @@ cp -a "$candidate/assets/." "$public/assets/"
 chown -R sergadmin:www-data "$public/assets"
 find "$public/assets" -type d -exec chmod 755 {} +
 find "$public/assets" -type f -exec chmod 644 {} +
+if test -f "$candidate/third-party-licenses.txt"; then
+    install -o sergadmin -g www-data -m 644 "$candidate/third-party-licenses.txt" "$public/third-party-licenses.txt"
+fi
 install -o sergadmin -g www-data -m 644 "$candidate/index.html" "$public/index.html.new"
 mv -f "$public/index.html.new" "$public/index.html"

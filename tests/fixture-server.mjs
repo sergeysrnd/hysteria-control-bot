@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 const root = path.resolve('dist');
 const now = () => Date.now()/1000;
-const sample = (id,username,extra={}) => ({id,username,quota:-1,download:512*1024**2,upload:20*1024**2,expireTime:253370736000000,kickUtilTime:0,deviceNo:3,deleted:0,online:false,device:0,remark:'',revision:'fixture-'+id,replica:{upload:0,download:0,device:0,deviceNo:3,online:false,quota:-1},...extra});
+const sample = (id,username,extra={}) => ({id,username,quota:-1,download:512*1024**2,upload:20*1024**2,expireTime:253370736000000,kickUtilTime:0,deviceNo:3,deleted:0,online:false,device:0,remark:'',revision:'fixture-'+id,replica:{upload:0,download:0,device:0,deviceNo:3,online:false,quota:-1},activity:{online:false,complete:true,checkedAt:Date.now(),lastSeenAt:Date.now()-600000,lastConnectedAt:Date.now()-3600000},...extra});
 const state = {
   nodes:[
     {id:'primary',title:'Основной',address:'85.202.86.26',panel:true,running:true,checked:now(),cpu:8,memoryUsed:620*1024**2,memoryTotal:2*1024**3,diskUsed:3*1024**3,diskTotal:20*1024**3,uptime:314000,cores:2,version:'v2.12.3',panelVersion:'v0.0.25',online:2,devices:2,probe:{ok:true,checked:now()-12,seconds:2.1}},
@@ -18,7 +18,13 @@ const server = http.createServer(async(req,res) => {
   const u = new URL(req.url,'http://127.0.0.1');
   if(u.pathname === '/fixture-telegram.js') return send(200,`window.Telegram={WebApp:{initData:'fixture-only-local',ready(){},expand(){},setHeaderColor(){},setBackgroundColor(){},isVersionAtLeast(){return false},BackButton:{show(){},hide(){},onClick(){}},onEvent(){}}}`, 'application/javascript');
   if(u.pathname === '/api/session') return send(200,{token:'fixture-owner-token'});
-  if(u.pathname === '/api/state') return send(200,state);
+  if(u.pathname === '/api/state') {
+    for (const a of state.clients) a.activity = {...a.activity,online:!!a.online,checkedAt:Date.now()};
+    state.clients[0].activity.lastSeenAt = Date.now();
+    state.clients[2].activity.lastSeenAt = null; state.clients[2].activity.lastConnectedAt = Date.now()-86400000;
+    state.clients[3].activity.lastSeenAt = null; state.clients[3].activity.lastConnectedAt = null;
+    return send(200,state);
+  }
   if(u.pathname === '/api/jobs') {
     let raw='';for await(const part of req)raw+=part;
     const {action,data} = JSON.parse(raw);

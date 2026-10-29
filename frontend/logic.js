@@ -21,7 +21,29 @@ export function clientState(a, now = Date.now()) {
   if (a.kickUtilTime > now) return {label:'Временно заблокирован', tone:'warn'};
   const exhausted = x => x.quota >= 0 && x.download + x.upload >= x.quota;
   if (exhausted(a) && (!a.replica || exhausted(a.replica))) return {label:'Лимит исчерпан', tone:'warn'};
-  return a.online || a.replica?.online ? {label:'Подключён', tone:'good'} : {label:'Доступ открыт', tone:'muted'};
+  const online = a.activity ? a.activity.online === true && typeof a.activity.checkedAt === 'number' &&
+    a.activity.checkedAt <= now + 300000 && now - a.activity.checkedAt <= 90000 : a.online || a.replica?.online;
+  return online ? {label:'Подключён', tone:'good'} : {label:'Доступ открыт', tone:'muted'};
+}
+export function clientActivity(account, now = Date.now()) {
+  const activity = account.activity;
+  const checked = activity?.checkedAt;
+  const fresh = typeof checked === 'number' && Number.isFinite(checked) && checked <= now + 300000 && now - checked <= 90000;
+  const valid = value => typeof value === 'number' && Number.isFinite(value) && value >= 946684800000 && value <= now + 300000;
+  const seen = valid(activity?.lastSeenAt) ? Math.min(activity.lastSeenAt, now) : null;
+  const connected = valid(activity?.lastConnectedAt) ? Math.min(activity.lastConnectedAt, now) : null;
+  const timestamp = Math.max(seen || 0, connected || 0) || null;
+  const observed = seen != null && seen >= (connected || 0);
+  const uncertain = !fresh || activity?.online == null;
+  const exact = value => new Date(value).toLocaleString('ru-RU', {timeZone:'Europe/Moscow',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}) + ' МСК';
+  if (fresh && activity.online === true) return {label:'Сейчас онлайн', detail:'Подключён хотя бы к одному серверу.', timestamp};
+  if (timestamp) return {
+    label:`${observed ? 'Был онлайн' : 'Подключался'}: ${ago(timestamp / 1000, now / 1000)}`,
+    detail:`${observed ? 'Последняя активность' : 'Последнее подключение'}: ${exact(timestamp)}.${uncertain ? ' Текущий статус уточняется.' : ''}`,
+    timestamp
+  };
+  return {label:uncertain ? 'Статус уточняется' : 'Подключений пока не было',
+    detail:uncertain ? 'Нет свежих данных обоих серверов.' : 'На обоих серверах ещё нет данных о подключениях.', timestamp:null};
 }
 export function percent(value) {
   return value != null && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100

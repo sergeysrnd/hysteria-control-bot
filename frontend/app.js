@@ -6,7 +6,7 @@ import '@fontsource/inter/cyrillic-700.css';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
-import {escapeHTML as e, bytes, ago, clientState, activeJob, filterClients, percent, memoryPercent, countLabel, profileAvailable, visibleJob, clientComment, commentUpdate, nodeTraffic, trafficAmount, trafficLabel, trafficQuota, clientLimitLabel} from './logic.js';
+import {escapeHTML as e, bytes, ago, clientState, clientActivity, activeJob, filterClients, percent, memoryPercent, countLabel, profileAvailable, visibleJob, clientComment, commentUpdate, nodeTraffic, trafficAmount, trafficLabel, trafficQuota, clientLimitLabel} from './logic.js';
 
 const files = import.meta.glob('../node_modules/@phosphor-icons/core/assets/regular/{lock-key,arrows-clockwise,circle-notch,check-circle,warning-circle,x,hard-drives,monitor,arrows-left-right,cpu,caret-right,info,file-text,plus,users,user,house,download-simple,paper-plane-tilt,sliders-horizontal,play,pause,arrow-left,dots-three,stop,clock,plug,arrow-counter-clockwise,key,trash,magnifying-glass}.svg', {query:'?url', import:'default', eager:true});
 const icon = (name, cls = '') => `<img class="icon ${cls}" src="${files[`../node_modules/@phosphor-icons/core/assets/regular/${name}.svg`]}" alt="" aria-hidden="true">`;
@@ -113,7 +113,7 @@ function clients() {
     ${!state.clientsAvailable ? '<div class="notice">Нет связи с основной панелью. Показан последний полученный список.</div>' : ''}
     <div class="client-list">${rows.map(a => {
       const status = clientState(a);
-      return `<button class="client-row" data-cmd="card" data-id="${e(a.id)}"><span class="client-icon">${icon('user')}</span><span class="client-main"><strong>${e(name(a))}</strong>${clientComment(a) ? `<small class="client-comment">${e(clientComment(a))}</small>` : ''}<span class="${status.tone}">${dot(status.tone)}${e(status.label)}</span><span class="client-traffic">Трафик: <strong>${e(trafficLabel(a))}</strong></span><small>${e(date(a.expireTime))} · ${e(clientLimitLabel(a))}</small></span>${icon('caret-right')}</button>`;
+      return `<button class="client-row" data-cmd="card" data-id="${e(a.id)}"><span class="client-icon">${icon('user')}</span><span class="client-main"><strong>${e(name(a))}</strong>${clientComment(a) ? `<small class="client-comment">${e(clientComment(a))}</small>` : ''}<span class="${status.tone}">${dot(status.tone)}${e(status.label)}</span><small class="client-activity">${e(clientActivity(a).label)}</small><span class="client-traffic">Трафик: <strong>${e(trafficLabel(a))}</strong></span><small>${e(date(a.expireTime))} · ${e(clientLimitLabel(a))}</small></span>${icon('caret-right')}</button>`;
     }).join('') || '<div class="empty">Клиенты не найдены</div>'}</div>`;
 }
 
@@ -128,7 +128,7 @@ function clientCard() {
   };
   return button(icon('arrow-left') + 'К списку клиентов', 'back-clients', 'back-button') +
     header(name(a), clientComment(a) || 'Управление доступом', button(icon('dots-three'), 'client-menu', 'icon-button', 'aria-label="Другие действия клиента"')) +
-    badge(status.label, status.tone) + `<p class="access-summary">${e(date(a.expireTime))} · ${e(clientLimitLabel(a))}<br><span class="card-traffic">Трафик: <strong>${e(trafficLabel(a))}</strong></span></p>` +
+    badge(status.label, status.tone) + `<p class="access-summary">${e(date(a.expireTime))} · ${e(clientLimitLabel(a))}<br><span class="client-activity">${e(clientActivity(a).label)}</span><br><span class="card-traffic">Трафик: <strong>${e(trafficLabel(a))}</strong></span></p><p class="small muted activity-detail">${e(clientActivity(a).detail)}</p>` +
     `<section class="profiles"><h2>Настройки подключения</h2><p>Файл для sing-box · оба сервера включены.</p><div class="segmented" aria-label="Режим подключения">${button('Весь интернет', 'mode', mode === 'full' ? 'selected' : '', 'data-mode="full" aria-pressed="' + (mode === 'full') + '"')}${button('По списку', 'mode', mode === 'split' ? 'selected' : '', 'data-mode="split" aria-pressed="' + (mode === 'split') + '"')}</div><p class="mode-help">${mode === 'full' ? 'Весь интернет-трафик через VPN.' : 'Только адреса из настроенного списка идут через VPN. Остальной трафик — напрямую.'}</p>
     ${!profileAvailable(a) ? '<p class="notice">Чтобы получить настройки, включи доступ и проверь его срок.</p>' : ''}
     ${button(icon('download-simple') + 'Скачать настройки', 'download', 'primary wide', `${disable()} ${!profileAvailable(a) ? 'disabled' : ''}`)}

@@ -9,6 +9,8 @@ import time
 import urllib.parse
 from pathlib import Path
 
+from activity import ActivityTracker
+
 
 def revision(a):
     fields = ['id', 'username', 'quota', 'expireTime', 'deviceNo', 'deleted', 'remark', 'kickUtilTime']
@@ -53,6 +55,7 @@ class Engine:
         self.panels = {'primary': self.primary, 'backup': self.backup}
         self.probes = self.store.read('miniapp-probes.json', {})
         self.client_rows = []
+        self.activity = ActivityTracker(self.store)
 
     def snapshot(self):
         nodes, accounts, errors = [], {}, []
@@ -82,8 +85,11 @@ class Engine:
                 accounts[key] = None
             nodes.append(node)
         replica = {a['username']: a for a in accounts['backup'] or []}
+        self.activity.update(accounts, int(time.time() * 1000))
         if accounts['primary'] is not None:
             self.client_rows = [public_client(a, replica.get(a['username'])) for a in accounts['primary']]
+        for row in self.client_rows:
+            row['activity'] = self.activity.client(row)
         return {'nodes': nodes, 'clients': self.client_rows,
                 'clientsAvailable': accounts['primary'] is not None,
                 'clientsChecked': time.time() if accounts['primary'] is not None else None,

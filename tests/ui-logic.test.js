@@ -1,7 +1,42 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {escapeHTML, bytes, ago, clientState, filterClients, activeJob, percent, memoryPercent, countLabel, profileAvailable, visibleJob, clientComment, commentUpdate, nodeTraffic, clientTraffic, trafficAmount, trafficLabel, trafficQuota, clientLimitLabel} from '../frontend/logic.js';
+import {escapeHTML, bytes, ago, clientState, clientActivity, filterClients, activeJob, percent, memoryPercent, countLabel, profileAvailable, visibleJob, clientComment, commentUpdate, nodeTraffic, clientTraffic, trafficAmount, trafficLabel, trafficQuota, clientLimitLabel} from '../frontend/logic.js';
 const base = {id:1,username:'client_phone',remark:'Телефон',expireTime:253370736000000,deleted:0,online:false,quota:-1,download:0,upload:0,kickUtilTime:0};
+const clock = 1793253600000;
+const presence = extra => ({...base,activity:{online:false,complete:true,checkedAt:clock,lastSeenAt:null,lastConnectedAt:null,...extra}});
+
+test('activity shows current online on either server only while data is fresh', () => {
+  const a = presence({online:true,lastSeenAt:clock});
+  assert.equal(clientActivity(a,clock).label,'Сейчас онлайн');
+  assert.equal(clientActivity(a,clock+120000).label,'Был онлайн: 2 мин. назад');
+  assert.match(clientActivity(a,clock+120000).detail,/уточняется/);
+  assert.equal(clientState(a,clock).label,'Подключён');
+  assert.equal(clientState(a,clock+120000).label,'Доступ открыт');
+});
+
+test('observed presence and an old connection timestamp have different labels', () => {
+  assert.equal(clientActivity(presence({lastSeenAt:clock-600000}),clock).label,'Был онлайн: 10 мин. назад');
+  const connected = clientActivity(presence({lastConnectedAt:clock-600000}),clock);
+  assert.equal(connected.label,'Подключался: 10 мин. назад');
+  assert.match(connected.detail,/Последнее подключение: .*2026.*МСК/);
+  assert.equal(clientActivity(presence({lastSeenAt:clock-600000,lastConnectedAt:clock-60000}),clock).label,'Подключался: 1 мин. назад');
+});
+
+test('no connections differs from unavailable panels and does not show the Unix epoch', () => {
+  assert.equal(clientActivity(presence({}),clock).label,'Подключений пока не было');
+  assert.equal(clientActivity(presence({online:null,complete:false}),clock).label,'Статус уточняется');
+  for (const lastSeenAt of [0,-1,Infinity,NaN,'1793253600000',clock+900000]) {
+    assert.equal(clientActivity(presence({lastSeenAt}),clock).timestamp,null);
+  }
+  assert.equal(clientActivity(base,clock).label,'Статус уточняется');
+});
+
+test('a failed node preserves known activity without claiming current offline/online', () => {
+  const a = presence({online:null,complete:false,lastSeenAt:clock-300000});
+  assert.equal(clientActivity(a,clock).label,'Был онлайн: 5 мин. назад');
+  assert.match(clientActivity(a,clock).detail,/уточняется/);
+  assert.equal(clientState({...a,online:true,replica:{online:true}},clock).label,'Доступ открыт');
+});
 test('user controlled client names/comments cannot inject HTML', () => {
   assert.equal(escapeHTML('<img src=x onerror="a()">&\''), '&lt;img src=x onerror=&quot;a()&quot;&gt;&amp;&#39;');
 });
