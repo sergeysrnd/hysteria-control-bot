@@ -208,7 +208,7 @@
       "path": "frontend/app.js",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/frontend/app.js",
-      "sha256": "7ac2f076ab98a5d6ef5fe43642814ef5a033f27a8fe065b323cf4d69a60f08f8",
+      "sha256": "fb38d596225168fd6dd53a865718130a48c3c58b61ce48f390b564046fefa545",
       "source_sha256": "5561b997e1f0b88ca55f71d1692eeb238dc6264d62907deec5124f67eeec8e18",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
@@ -223,7 +223,7 @@
       "path": "frontend/logic.js",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/frontend/logic.js",
-      "sha256": "46e2e025ffbd7afbbe3ac3b2565ba95fb3209ab745de2d6373b8012dc890c1a2",
+      "sha256": "24c622e4b176aeea03cc5cbaf353bfccb83c865a203db6442bbbe1edc7b4d042",
       "source_sha256": "1c26860f495cf4a9504360844693c6b165e674daec640a32d56302ae4d249c5f",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
@@ -339,7 +339,7 @@
       "path": "tests/ui-logic.test.js",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/tests/ui-logic.test.js",
-      "sha256": "b40c880f61074a6db30632fe55ad8d2786f81fabf5f6a3fadaa6c12f187b42d5",
+      "sha256": "85511ef1b9fedae79ae801378a10751c4e53d9f1ff1069f767c37dd27002553c",
       "source_sha256": "50620231887b49974079eb85254a46e77395904e795d626b089cfc70a0df96a7",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },

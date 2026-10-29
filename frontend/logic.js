@@ -127,12 +127,22 @@ export function clientLimitLabel(account) {
   if (primary < 0 && backup < 0) return 'Без лимита';
   return primary === backup && primary >= 0 ? `${bytes(primary)} на сервер` : 'Разные лимиты';
 }
-export function filterClients(rows, search, filter, sort = 'name') {
+export function filterClients(rows, search, filter, sort = 'name', now = Date.now()) {
   const text = search.trim().toLowerCase();
   return rows.filter(a => (!text || `${a.username} ${clientComment(a)}`.toLowerCase().includes(text)) &&
-    (filter === 'all' || (filter === 'online' && clientState(a).label === 'Подключён') ||
-      (filter === 'disabled' && a.deleted) || (filter === 'expired' && a.expireTime < Date.now())))
+    (filter === 'all' || (filter === 'online' && clientState(a, now).label === 'Подключён') ||
+      (filter === 'disabled' && a.deleted) || (filter === 'expired' && a.expireTime < now)))
     .sort((a,b) => {
+      if (sort === 'recent' || sort === 'oldest') {
+        const time = account => {
+          const activity = clientActivity(account, now);
+          return activity.label === 'Сейчас онлайн' ? now : activity.timestamp;
+        };
+        const av = time(a), bv = time(b);
+        if (av == null && bv != null) return 1;
+        if (bv == null && av != null) return -1;
+        if (av != null && bv != null && av !== bv) return sort === 'recent' ? bv - av : av - bv;
+      }
       if (sort === 'traffic') {
         const av = clientTraffic(a).total, bv = clientTraffic(b).total;
         if (av == null && bv != null) return 1;

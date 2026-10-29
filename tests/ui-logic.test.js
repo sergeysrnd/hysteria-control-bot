@@ -5,6 +5,38 @@ const base = {id:1,username:'client_phone',remark:'Телефон',expireTime:25
 const clock = 1793253600000;
 const presence = extra => ({...base,activity:{online:false,complete:true,checkedAt:clock,lastSeenAt:null,lastConnectedAt:null,...extra}});
 
+test('activity ordering supports recent and old first and leaves never-connected clients last', () => {
+  const rows=[{...presence({lastSeenAt:clock-600000}),id:1,username:'client_b'},
+    {...presence({lastConnectedAt:clock-60000}),id:2,username:'client_a'},
+    {...presence({}),id:3,username:'client_c'}];
+  assert.deepEqual(filterClients(rows,'','all','recent',clock).map(a=>a.id),[2,1,3]);
+  assert.deepEqual(filterClients(rows,'','all','oldest',clock).map(a=>a.id),[1,2,3]);
+  assert.deepEqual(rows.map(a=>a.id),[1,2,3]);
+});
+
+test('current online is most recent and an unavailable node keeps its latest known activity', () => {
+  const rows=[{...presence({online:true,lastSeenAt:clock-30000}),id:1,username:'client_z'},
+    {...presence({online:null,lastSeenAt:clock-120000,lastConnectedAt:clock-1000}),id:2,username:'client_a'},
+    {...presence({online:true,checkedAt:clock-120000,lastSeenAt:clock-120000}),id:3,username:'client_b'}];
+  assert.deepEqual(filterClients(rows,'','all','recent',clock).map(a=>a.id),[1,2,3]);
+  assert.deepEqual(filterClients(rows,'','all','oldest',clock).map(a=>a.id),[3,2,1]);
+});
+
+test('activity ordering preserves status/search filters with deterministic alphabetical ties', () => {
+  const rows=[{...presence({lastSeenAt:clock-1000}),id:1,username:'client_z',deleted:1,remark:'Телефон'},
+    {...presence({lastSeenAt:clock-1000}),id:2,username:'client_a',deleted:1,remark:'Телефон'},
+    {...presence({online:true,lastSeenAt:clock}),id:3,username:'client_online',remark:'Телефон'}];
+  assert.deepEqual(filterClients(rows,'телефон','disabled','recent',clock).map(a=>a.id),[2,1]);
+  assert.deepEqual(filterClients(rows,'телефон','online','oldest',clock).map(a=>a.id),[3]);
+  assert.deepEqual(filterClients(rows,'missing','all','recent',clock),[]);
+});
+
+test('invalid activity timestamps remain at the end in both directions', () => {
+  const rows=[{...presence({lastSeenAt:NaN,lastConnectedAt:clock+900000}),id:1,username:'client_a'},
+    {...presence({lastConnectedAt:clock-1000}),id:2,username:'client_z'}];
+  for (const sort of ['recent','oldest']) assert.deepEqual(filterClients(rows,'','all',sort,clock).map(a=>a.id),[2,1]);
+});
+
 test('reopening an edited client retains saved quota devices and comment', () => {
   const account={...base,quota:25*1024**3,deviceNo:5,remark:'Рабочий телефон'};
   assert.deepEqual(clientEditValues(account),{gb:25,devices:5,remark:'Рабочий телефон'});
