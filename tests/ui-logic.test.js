@@ -1,9 +1,43 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {escapeHTML, bytes, ago, clientState, clientActivity, filterClients, activeJob, percent, memoryPercent, countLabel, profileAvailable, visibleJob, clientComment, commentUpdate, nodeTraffic, clientTraffic, trafficAmount, trafficLabel, trafficQuota, clientLimitLabel} from '../frontend/logic.js';
+import {escapeHTML, bytes, ago, clientState, clientActivity, filterClients, activeJob, percent, memoryPercent, countLabel, profileAvailable, visibleJob, clientComment, commentUpdate, clientEditValues, clientExpiryLabel, clientEditPatch, nodeTraffic, clientTraffic, trafficAmount, trafficLabel, trafficQuota, clientLimitLabel} from '../frontend/logic.js';
 const base = {id:1,username:'client_phone',remark:'Телефон',expireTime:253370736000000,deleted:0,online:false,quota:-1,download:0,upload:0,kickUtilTime:0};
 const clock = 1793253600000;
 const presence = extra => ({...base,activity:{online:false,complete:true,checkedAt:clock,lastSeenAt:null,lastConnectedAt:null,...extra}});
+
+test('reopening an edited client retains saved quota devices and comment', () => {
+  const account={...base,quota:25*1024**3,deviceNo:5,remark:'Рабочий телефон'};
+  assert.deepEqual(clientEditValues(account),{gb:25,devices:5,remark:'Рабочий телефон'});
+  assert.equal(clientEditValues({...account,quota:-1}).gb,0);
+});
+
+test('expiry shows the actual Moscow date including expired and unlimited access', () => {
+  assert.match(clientExpiryLabel({...base,expireTime:clock+3600000},clock),/Доступ до .*2026.*МСК/);
+  assert.match(clientExpiryLabel({...base,expireTime:clock-1},clock),/^Срок истёк /);
+  assert.equal(clientExpiryLabel(base,clock),'Без срока');
+  assert.equal(clientExpiryLabel({...base,expireTime:NaN},clock),'Нет данных о сроке');
+});
+
+test('saving a reopened form cannot silently reset quota renew expiry or clear a hidden legacy comment', () => {
+  const account={...base,quota:25*1024**3,deviceNo:5,expireTime:clock+123456,remark:'Telegram owner bot'};
+  assert.deepEqual(clientEditPatch(account,{...clientEditValues(account),expiry_mode:'keep',days:30}),{});
+  assert.deepEqual(clientEditPatch(account,{...clientEditValues(account),expiry_mode:'keep',remark:'Новый комментарий'}),{remark:'Новый комментарий'});
+  assert.deepEqual(clientEditPatch({...account,quota:1.5*1024**3},{gb:1.5,expiry_mode:'keep'}),{});
+});
+
+test('only explicit changed fields are sent and unlimited access has a separate action', () => {
+  const account={...base,quota:25*1024**3,deviceNo:5,expireTime:clock+1000};
+  assert.deepEqual(clientEditPatch(account,{...clientEditValues(account),gb:40,expiry_mode:'keep'}),{gb:40});
+  assert.deepEqual(clientEditPatch(account,{...clientEditValues(account),expiry_mode:'unlimited'}),{days:0});
+  assert.deepEqual(clientEditPatch(account,{...clientEditValues(account),expiry_mode:'days',days:30}),{days:30});
+  assert.deepEqual(clientEditPatch(base,{...clientEditValues(base),expiry_mode:'unlimited'}),{});
+});
+
+test('invalid replacement durations and fractional limits are rejected before submitting', () => {
+  for (const days of [undefined,0,-1,1.5,3651]) assert.throws(()=>clientEditPatch(base,{expiry_mode:'days',days}));
+  for (const gb of [-1,1.5,100001]) assert.throws(()=>clientEditPatch(base,{expiry_mode:'keep',gb}));
+  assert.throws(()=>clientEditPatch(base,{expiry_mode:'unknown'}));
+});
 
 test('activity shows current online on either server only while data is fresh', () => {
   const a = presence({online:true,lastSeenAt:clock});

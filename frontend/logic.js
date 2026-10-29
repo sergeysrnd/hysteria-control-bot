@@ -72,6 +72,33 @@ export function commentUpdate(account, value) {
   // Hiding a legacy label must not overwrite stored metadata on unrelated edits.
   return value === clientComment(account) ? {} : {remark:value};
 }
+export function clientEditValues(account) {
+  return {gb:account.quota < 0 ? 0 : account.quota / 1024**3,
+    devices:account.deviceNo, remark:clientComment(account)};
+}
+export function clientExpiryLabel(account, now = Date.now()) {
+  const expiry = account.expireTime;
+  if (typeof expiry !== 'number' || !Number.isFinite(expiry) || expiry <= 0) return 'Нет данных о сроке';
+  if (expiry >= 253370736000000) return 'Без срока';
+  const date = new Date(expiry).toLocaleString('ru-RU', {timeZone:'Europe/Moscow',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  return `${expiry < now ? 'Срок истёк' : 'Доступ до'} ${date} МСК`;
+}
+export function clientEditPatch(account, values) {
+  const original = clientEditValues(account), patch = {};
+  if (values.expiry_mode === 'unlimited') {
+    if (account.expireTime < 253370736000000) patch.days = 0;
+  } else if (values.expiry_mode === 'days') {
+    if (!Number.isInteger(values.days) || values.days < 1 || values.days > 3650) throw new Error('Новый срок: от 1 до 3650 целых дней.');
+    patch.days = values.days;
+  } else if (values.expiry_mode != null && values.expiry_mode !== 'keep') throw new Error('Выбери, как изменить срок.');
+  for (const [key,min,max] of [['gb',0,100000],['devices',1,100]]) {
+    if (!(key in values) || values[key] === original[key]) continue;
+    if (!Number.isInteger(values[key]) || values[key] < min || values[key] > max) throw new Error(key === 'gb' ? 'Лимит: от 0 до 100000 целых ГБ.' : 'Устройств: от 1 до 100.');
+    patch[key] = values[key];
+  }
+  if ('remark' in values) Object.assign(patch, commentUpdate(account, values.remark));
+  return patch;
+}
 export function nodeTraffic(node) {
   const valid = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
   return node && valid(node.upload) && valid(node.download) ? node.upload + node.download : null;

@@ -171,6 +171,13 @@ class AdapterTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'32'):
             self.engine.execute('edit',{'id':1,'revision':revision(self.a),'remark':'x'*33,'confirm':True},lambda *a:None)
         self.assertEqual(self.calls,[])
+    def test_comment_only_edit_preserves_exact_expiry_quota_and_device_limit(self):
+        self.a.update(expireTime=1794000123456,quota=25*1024**3,deviceNo=5)
+        before=copy.deepcopy(self.a)
+        self.engine.execute('edit',{'id':1,'revision':revision(self.a),'remark':'Updated','confirm':True},lambda *args:None)
+        self.assertEqual(self.calls[0][1],{'id':1,'remark':'Updated'})
+        for key in ['expireTime','quota','deviceNo','upload','download']:
+            self.assertEqual(self.a[key],before[key])
 
 
 class ServerControlTests(unittest.TestCase):

@@ -6,7 +6,7 @@ import '@fontsource/inter/cyrillic-700.css';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
-import {escapeHTML as e, bytes, ago, clientState, clientActivity, activeJob, filterClients, percent, memoryPercent, countLabel, profileAvailable, visibleJob, clientComment, commentUpdate, nodeTraffic, trafficAmount, trafficLabel, trafficQuota, clientLimitLabel} from './logic.js';
+import {escapeHTML as e, bytes, ago, clientState, clientActivity, activeJob, filterClients, percent, memoryPercent, countLabel, profileAvailable, visibleJob, clientComment, clientEditValues, clientExpiryLabel, clientEditPatch, nodeTraffic, trafficAmount, trafficLabel, trafficQuota, clientLimitLabel} from './logic.js';
 
 const files = import.meta.glob('../node_modules/@phosphor-icons/core/assets/regular/{lock-key,arrows-clockwise,circle-notch,check-circle,warning-circle,x,hard-drives,monitor,arrows-left-right,cpu,caret-right,info,file-text,plus,users,user,house,download-simple,paper-plane-tilt,sliders-horizontal,play,pause,arrow-left,dots-three,stop,clock,plug,arrow-counter-clockwise,key,trash,magnifying-glass}.svg', {query:'?url', import:'default', eager:true});
 const icon = (name, cls = '') => `<img class="icon ${cls}" src="${files[`../node_modules/@phosphor-icons/core/assets/regular/${name}.svg`]}" alt="" aria-hidden="true">`;
@@ -197,9 +197,11 @@ function history() {
 
 function editForm(create) {
   const a = state.clients.find(x => String(x.id) === String(selected));
-  const number = (label, field, help, max, value = '') => `<label>${label}<input name="${field}" type="number" inputmode="numeric" min="0" max="${max}" step="1" value="${e(value)}" ${create ? 'required' : ''}><small>${help}</small></label>`;
-  modal(create ? 'Добавить клиента' : 'Изменить параметры', `<form id="client-form">${create ? '<label>Имя<input name="name" autocomplete="off" pattern="[A-Za-z0-9_]{1,24}" maxlength="24" required placeholder="Например, phone"><small>Латинские буквы, цифры и _. До 24 символов.</small></label>' : `<p>${e(a.username)}. Пустые поля оставят текущие значения.</p>`}
-    <div class="form-pair">${number('Срок, дней', 'days', create ? '0 — без срока' : '0 — без срока; число — от сегодня', 3650, create ? 0 : '')}${number('Лимит, ГБ', 'gb', '0 — без лимита на каждом сервере', 100000, create ? 0 : '')}</div>
+  const current = create ? {} : clientEditValues(a);
+  const number = (label, field, help, max, value = '', step = '1') => `<label>${label}<input name="${field}" type="number" inputmode="numeric" min="0" max="${max}" step="${step}" value="${e(value)}" ${create ? 'required' : ''}><small>${help}</small></label>`;
+  const expiry = `<label class="expiry-choice">Срок доступа<span class="current-expiry">${e(create ? '' : clientExpiryLabel(a))}</span><select name="expiry_mode" aria-label="Изменение срока"><option value="keep">Оставить текущий срок</option><option value="unlimited">Без срока</option><option value="days">Задать новый срок от сегодня</option></select></label><label class="expiry-days" hidden>Новый срок, дней<input name="days" type="number" inputmode="numeric" min="1" max="3650" step="1" disabled><small>От 1 до 3650 дней, начиная с момента сохранения.</small></label>`;
+  modal(create ? 'Добавить клиента' : 'Изменить параметры', `<form id="client-form">${create ? '<label>Имя<input name="name" autocomplete="off" pattern="[A-Za-z0-9_]{1,24}" maxlength="24" required placeholder="Например, phone"><small>Латинские буквы, цифры и _. До 24 символов.</small></label>' : '<p>Текущие параметры клиента. Меняй только то, что нужно.</p>'}
+    ${create ? `<div class="form-pair">${number('Срок, дней', 'days', '0 — без срока', 3650, 0)}${number('Лимит, ГБ', 'gb', '0 — без лимита на каждом сервере', 100000, 0)}</div>` : expiry + number('Лимит, ГБ', 'gb', '0 — без лимита на каждом сервере', 100000, current.gb, 'any')}
     <label>Устройств на каждом сервере<input name="devices" type="number" inputmode="numeric" min="1" max="100" step="1" value="${create ? 3 : a.deviceNo}" required></label>
     <label>Комментарий<textarea name="remark" maxlength="32" rows="2">${create ? '' : e(clientComment(a))}</textarea><small>Не больше 32 символов.</small></label>
     <p class="small muted">${create ? 'Клиент будет создан на обоих серверах. По умолчанию — без срока и лимита трафика.' : 'Использованный трафик и пароль сохранятся. Уменьшение лимита ниже расхода ограничит доступ.'}</p>
@@ -319,6 +321,11 @@ document.addEventListener('input', event => {
 });
 document.addEventListener('change', event => {
   if (event.target.id === 'client-sort') { sort = event.target.value; render(); }
+  if (event.target.name === 'expiry_mode') {
+    const label = sheet.querySelector('.expiry-days'), input = label.querySelector('input');
+    label.hidden = event.target.value !== 'days'; input.disabled = label.hidden; input.required = !label.hidden;
+    if (!label.hidden) input.focus();
+  }
 });
 sheet.addEventListener('click', event => { if(event.target === sheet && event.offsetY < 0) closeModal(); });
 sheet.addEventListener('cancel', event => { event.preventDefault(); closeModal(); });
@@ -327,15 +334,16 @@ sheet.addEventListener('submit', event => {
   event.preventDefault();
   const action = modalAction;
   if (!action || busy()) return;
-  const data = {};
+  let data = {};
   for (const [k,v] of new FormData(event.target)) {
     if (['days','gb','devices'].includes(k)) { if(v !== '') data[k] = Number(v); }
     else data[k] = v;
   }
   if (action.account) {
-    const changed = commentUpdate(action.account, data.remark);
-    delete data.remark;
-    Object.assign(data, changed, {id:action.account.id,revision:action.account.revision,confirm:true});
+    try { data = clientEditPatch(action.account, data); }
+    catch (error) { sheet.querySelector('#form-error').textContent = error.message; return; }
+    if (!Object.keys(data).length) { closeModal(); toast('Параметры не изменились'); return; }
+    Object.assign(data, {id:action.account.id,revision:action.account.revision,confirm:true});
   }
   closeModal(); run(action.type,data);
 });

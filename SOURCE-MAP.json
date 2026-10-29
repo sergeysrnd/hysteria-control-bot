@@ -79,7 +79,7 @@
       "origin": "deployed:backend/engine.py",
       "sha256": "50f8d1cf8fbc37fca1ef3d5986228d9ab08197450efe396fc12c109d14adc767",
       "source_sha256": "6e728e33ac430f98d45684ad8e5d63a91a37e5388a5226ec6a0cdbd2592b6c6b",
-      "adaptation": "Add durable observation of client online state and latest connection on both nodes."
+      "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
     {
       "path": "bot/bot.py",
@@ -202,13 +202,13 @@
       "path": "docs/TESTING.md",
       "provenance": "repository-support",
       "origin": "prepared for this private repository",
-      "sha256": "272b1073dcc1443b670567b485e30dbe6b8583dc26128c757638e62c9cc61463"
+      "sha256": "f2540c19e8e2b15b2a8daded5360756124e9a885fb994325f5f82f75fdcee708"
     },
     {
       "path": "frontend/app.js",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/frontend/app.js",
-      "sha256": "53f577c02dabed2c2e9070cc5a2bfc61cdad53f08fba01401feecd52fd34a70d",
+      "sha256": "7ac2f076ab98a5d6ef5fe43642814ef5a033f27a8fe065b323cf4d69a60f08f8",
       "source_sha256": "5561b997e1f0b88ca55f71d1692eeb238dc6264d62907deec5124f67eeec8e18",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
@@ -223,7 +223,7 @@
       "path": "frontend/logic.js",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/frontend/logic.js",
-      "sha256": "9e02e52939dc24528e4d7af0f34eb3e44d45cc783fa7c542029344069a51dd97",
+      "sha256": "46e2e025ffbd7afbbe3ac3b2565ba95fb3209ab745de2d6373b8012dc890c1a2",
       "source_sha256": "1c26860f495cf4a9504360844693c6b165e674daec640a32d56302ae4d249c5f",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
@@ -239,7 +239,7 @@
       "path": "frontend/style.css",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/frontend/style.css",
-      "sha256": "beb2cb57d2e471f393add72b0cedc1cdd8905e64276ac4364d891806a51f4aec",
+      "sha256": "8da652046f13f38819d03064d0fd2b54e597e61fd36b03dd167f42197abb1160",
       "source_sha256": "a27ca4aeea36cdbd5efe3473b7c0c836301d55ab23350d0b76bef149c2b668a7",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
@@ -301,7 +301,7 @@
       "path": "tests/fixture-server.mjs",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/tests/fixture-server.mjs",
-      "sha256": "d8c32536e4b04d7d53ed8a8863c8f1f7b673eb8374147bc38afcb244084d9b4c",
+      "sha256": "9ba58f847f9c7d4c6c82cb8cc493b2d8ba58a9b06357ec44fc244d416d51d6c4",
       "source_sha256": "319d7609478a77d46e00315af05c440fe12464e05a1ddb11247d2bfd4862edab",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
@@ -323,8 +323,9 @@
       "path": "tests/test_backend.py",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/tests/test_backend.py",
-      "sha256": "cfe37d8d11cda382b094fc1b7e6cb24c107902885a41aa43865daa9d72691d2a",
-      "source_sha256": "cfe37d8d11cda382b094fc1b7e6cb24c107902885a41aa43865daa9d72691d2a"
+      "sha256": "8b5409df20ee7190ecd2fc803bcd0fb11c76fc08710bf71e1a78d14abe6a6f72",
+      "source_sha256": "cfe37d8d11cda382b094fc1b7e6cb24c107902885a41aa43865daa9d72691d2a",
+      "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
     {
       "path": "tests/test_bot_create.py",
@@ -338,7 +339,7 @@
       "path": "tests/ui-logic.test.js",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/tests/ui-logic.test.js",
-      "sha256": "dc2f1808788d045b9e2f065530bf1d8e1e98a409fd20a49f8323d9ce3d977553",
+      "sha256": "b40c880f61074a6db30632fe55ad8d2786f81fabf5f6a3fadaa6c12f187b42d5",
       "source_sha256": "50620231887b49974079eb85254a46e77395904e795d626b089cfc70a0df96a7",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },

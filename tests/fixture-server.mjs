@@ -36,7 +36,14 @@ const server = http.createServer(async(req,res) => {
       }
       if(action==='disable')state.clients.find(x=>x.id===data.id).deleted=1;
       if(action==='enable')state.clients.find(x=>x.id===data.id).deleted=0;
-      if(action==='edit')Object.assign(state.clients.find(x=>x.id===data.id),{remark:data.remark || '',deviceNo:data.devices || 3});
+      if(action==='edit') {
+        const a=state.clients.find(x=>x.id===data.id);
+        if ('remark' in data) a.remark=data.remark;
+        if ('devices' in data) a.deviceNo=data.devices;
+        if ('gb' in data) a.quota=data.gb ? data.gb*1024**3 : -1;
+        if ('days' in data) a.expireTime=data.days ? Date.now()+data.days*86400000 : 253370736000000;
+        a.replica={...a.replica,quota:a.quota,deviceNo:a.deviceNo};
+      }
       if(action==='probe')for(const n of state.nodes)n.probe={ok:true,checked:now(),seconds:2};
       j.status='success';j.message='Готово · оба сервера обновлены';j.finished=now();j.current=2;
     },action==='probe'?10000:1000);
