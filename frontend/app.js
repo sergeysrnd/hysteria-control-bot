@@ -1,5 +1,5 @@
 import './style.css';
-import {saveProfile} from './download.js';
+import {ProfileDownload} from './download.js';
 import '@fontsource/inter/cyrillic-400.css';
 import '@fontsource/inter/cyrillic-500.css';
 import '@fontsource/inter/cyrillic-600.css';
@@ -17,6 +17,7 @@ const sheet = document.querySelector('#sheet');
 let state = null, token = '', tab = 'overview', selected = null, mode = 'full', search = '', filter = 'all', sort = 'name', listScroll = 0;
 let posting = false, pollTimer, lastError = '', modalAction = null, seenJobs = new Set(), started = false, pendingRequest = null;
 let refreshing = false;
+const profileDownload = new ProfileDownload({origin:location.origin,changed:() => render()});
 const dismissedJobs = new Set();
 const busy = () => posting || !!activeJob(state);
 const disable = () => busy() ? 'disabled' : '';
@@ -47,6 +48,7 @@ function toast(text, error = false) {
 }
 
 function locked(message = 'Открой приложение кнопкой «Управление VPN» в нашем Telegram-боте.') {
+  profileDownload.clear();
   nav.hidden = true;
   view.innerHTML = `<section class="welcome">${icon('lock-key', 'welcome-icon')}<h1>Hysteria</h1><p class="subtitle">Управление VPN</p><p>${e(message)}</p><p class="muted small">Доступ к клиентам и серверам есть только у владельца бота.</p>${tg?.initData ? button('Повторить вход', 'login', 'primary') : '<a class="primary" href="https://t.me/marz17bot">Открыть Telegram-бота</a>'}</section>`;
   document.querySelector('#job-dock').innerHTML = '';
@@ -122,6 +124,12 @@ function clientCard() {
   const a = state.clients.find(a => String(a.id) === String(selected));
   if (!a) { selected = null; return clients(); }
   const status = clientState(a);
+  const prepared = profileDownload.view({id:a.id,revision:a.revision,mode});
+  const preparing = ['preparing','checking'].includes(prepared.phase);
+  const prepareLabel = prepared.phase === 'preparing' ? 'Готовлю файл…' : prepared.phase === 'checking' ? 'Проверяю файл…' : prepared.phase === 'ready' ? 'Подготовить заново' : prepared.phase === 'done' ? 'Подготовить ещё раз' : 'Подготовить файл';
+  const downloadControls = `${prepared.phase === 'ready' || prepared.phase === 'saving' ? `<p class="download-status" role="status">Файл готов: ${e(prepared.download.name)}</p>${button(icon('download-simple') + (prepared.phase === 'saving' ? 'Открываю скачивание…' : 'Скачать файл'), 'save-profile', 'primary wide', `${disable()} ${prepared.phase === 'saving' || !profileAvailable(a) ? 'disabled' : ''}`)}` : ''}
+    ${prepared.phase === 'done' ? '<p class="download-status" role="status">Файл передан на скачивание.</p>' : ''}${prepared.message ? `<p class="notice" role="status">${e(prepared.message)}</p>` : ''}
+    ${button(icon('file-text') + prepareLabel, 'download', prepared.phase === 'ready' ? 'secondary wide' : 'primary wide', `${disable()} ${preparing || prepared.phase === 'saving' || !profileAvailable(a) ? 'disabled' : ''}`)}`;
   const usageCell = (node, title) => {
     const usage = trafficQuota(node);
     const knownLimit = typeof node?.quota === 'number' && Number.isFinite(node.quota);
@@ -132,7 +140,7 @@ function clientCard() {
     badge(status.label, status.tone) + `<p class="access-summary">${e(date(a.expireTime))} · ${e(clientLimitLabel(a))}<br><span class="client-activity">${e(clientActivity(a).label)}</span><br><span class="card-traffic">Трафик: <strong>${e(trafficLabel(a))}</strong></span></p><p class="small muted activity-detail">${e(clientActivity(a).detail)}</p>` +
     `<section class="profiles"><h2>Настройки подключения</h2><p>Файл для sing-box · оба сервера включены.</p><div class="segmented" aria-label="Режим подключения">${button('Весь интернет', 'mode', mode === 'full' ? 'selected' : '', 'data-mode="full" aria-pressed="' + (mode === 'full') + '"')}${button('По списку', 'mode', mode === 'split' ? 'selected' : '', 'data-mode="split" aria-pressed="' + (mode === 'split') + '"')}</div><p class="mode-help">${mode === 'full' ? 'Весь интернет-трафик через VPN.' : 'Только адреса из настроенного списка идут через VPN. Остальной трафик — напрямую.'}</p>
     ${!profileAvailable(a) ? '<p class="notice">Чтобы получить настройки, включи доступ и проверь его срок.</p>' : ''}
-    ${button(icon('download-simple') + 'Скачать настройки', 'download', 'primary wide', `${disable()} ${!profileAvailable(a) ? 'disabled' : ''}`)}
+    ${downloadControls}
     ${button(icon('paper-plane-tilt') + 'Получить в Telegram', 'send-profile', 'secondary wide', `${disable()} ${!profileAvailable(a) ? 'disabled' : ''}`)}</section>` +
     button(icon('sliders-horizontal') + '<span>Изменить параметры</span>' + icon('caret-right'), 'edit', 'link-row', disable()) +
     button(icon(a.deleted ? 'play' : 'pause') + (a.deleted ? '<span>Включить доступ</span>' : '<span>Отключить доступ</span>') + icon('caret-right'), a.deleted ? 'enable' : 'disable', 'link-row', disable()) +
@@ -217,14 +225,20 @@ async function run(action, data = {}, request = null) {
   if (busy()) { toast('Дождись завершения текущей операции.'); return; }
   posting = true; lastError = ''; render();
   const req = request || {action, data, key:crypto.randomUUID()};
+  if (action === 'download') profileDownload.begin(req.data);
   pendingRequest = req;
   try {
     const job = await api('jobs', {method:'POST',body:JSON.stringify(req)});
+    if (action === 'download') {
+      profileDownload.attach(req.data, job.id);
+      if (job.result?.download) profileDownload.check(job.id, job.result.download);
+    }
     pendingRequest = null;
     if (!state.jobs) state.jobs = [];
     state.jobs = [job, ...state.jobs.filter(j => j.id !== job.id)];
     render(); clearTimeout(pollTimer); await refreshState();
   } catch (error) {
+    if (action === 'download') profileDownload.fail('Не удалось подготовить файл. Проверь результат или подготовь его заново.');
     if(error.status) pendingRequest = null;
     toast(error.message, true);
     if (pendingRequest) showRetry(error.message);
@@ -234,15 +248,6 @@ async function run(action, data = {}, request = null) {
 function showRetry(message) {
   if (!token) return;
   modal('Ответ не получен', `<p>Связь прервалась до получения ответа.</p><p class="small muted">Операция могла начаться. Можно безопасно проверить её результат.</p>${button('Проверить результат', 'retry', 'primary wide')}${button('Закрыть', 'close-sheet', 'secondary wide')}`);
-}
-
-async function downloadFile(download) {
-  const response = await fetch(download.url, {method:'HEAD',cache:'no-store'});
-  if (!response.ok) throw new Error(response.status === 410 ? 'Ссылка истекла. Нажми «Скачать настройки» ещё раз.' : 'Не удалось получить файл настроек. Попробуй скачать его заново.');
-  if (!response.headers.get('Content-Type')?.startsWith('application/json') ||
-      !response.headers.get('Content-Disposition')?.includes(`filename="${download.name}"`)) throw new Error('Сервер не вернул файл настроек JSON. Попробуй скачать его заново.');
-  saveProfile(download, {telegram:tg, document, origin:location.origin,
-    cancelled:() => toast('Скачивание отменено. При необходимости отправь профиль в чат.')});
 }
 
 async function refreshState() {
@@ -260,7 +265,7 @@ async function refreshState() {
       if (!['queued','running'].includes(j.status) && !seenJobs.has(j.id)) {
         seenJobs.add(j.id);
         if (j.result?.clientId) { selected = j.result.clientId; tab = 'clients'; }
-        if (j.result?.download) downloadFile(j.result.download).catch(error => toast(error.message,true));
+        if (j.result?.download) profileDownload.check(j.id, j.result.download);
         toast(j.message, j.status !== 'success');
       }
     }
@@ -284,6 +289,11 @@ document.addEventListener('click', async event => {
   const clientData = a ? {id:a.id,revision:a.revision} : {};
   if (cmd === 'login') return login();
   if (cmd === 'close-sheet') return closeModal();
+  if (cmd === 'save-profile') {
+    if (a && profileAvailable(a)) profileDownload.save({...clientData,mode}, {telegram:tg,document,
+      cancelled:() => toast('Скачивание отменено. Файл можно скачать повторным нажатием.')});
+    return;
+  }
   if (cmd === 'tab' || cmd.startsWith('go-')) { tab = cmd === 'tab' ? target.dataset.tab : cmd.slice(3); selected = null; render(); window.scrollTo(0,0); return; }
   if (cmd === 'card') { listScroll = window.scrollY; selected = target.dataset.id; mode = 'full'; render(); window.scrollTo(0,0); return; }
   if (cmd === 'back-clients') { selected = null; render(); window.scrollTo(0,listScroll); return; }

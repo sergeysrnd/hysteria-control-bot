@@ -93,6 +93,7 @@ class JobTests(unittest.TestCase):
     def test_download_scoped_expiring_and_not_persisted(self):
         j=self.jobs.enqueue('download',{},'download-key-123456789');self.jobs.run_one(j['id'],{})
         result=self.jobs.snapshot()['jobs'][0]['result'];token=result['download']['url'].split('/api/download/',1)[1].split('/')[0]
+        self.assertEqual(result['download']['expires'],self.jobs.files[token]['expires'])
         self.assertEqual(self.jobs.file(token)[1],b'{"test":true}')
         persisted=self.jobs.db.execute('SELECT payload FROM jobs').fetchone()[0]
         self.assertNotIn(token,persisted);self.assertNotIn('result',json.loads(persisted))

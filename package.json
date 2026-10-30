@@ -8,11 +8,13 @@
     "build": "vite build frontend --outDir ../dist --emptyOutDir",
     "test": "node --test tests/ui-logic.test.js tests/download.test.js",
     "test:preview": "node tests/fixture-server.mjs",
+    "test:download-ui": "node tests/profile-download.browser.mjs",
     "test:python": "python tools/run_python_tests.py"
   },
   "devDependencies": {
-    "@phosphor-icons/core": "2.1.1",
     "@fontsource/inter": "5.2.8",
+    "@phosphor-icons/core": "2.1.1",
+    "playwright-core": "1.64.1",
     "vite": "7.3.1"
   }
 }

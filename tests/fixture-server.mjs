@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {randomBytes} from 'node:crypto';
 const root = path.resolve('dist');
+const port = Number(process.env.HUI_FIXTURE_PORT || 4173);
 const now = () => Date.now()/1000;
 const downloads = new Map();
 const sample = (id,username,extra={}) => ({id,username,quota:-1,download:512*1024**2,upload:20*1024**2,expireTime:253370736000000,kickUtilTime:0,deviceNo:3,deleted:0,online:false,device:0,remark:'',revision:'fixture-'+id,replica:{upload:0,download:0,device:0,deviceNo:3,online:false,quota:-1},activity:{online:false,complete:true,checkedAt:Date.now(),lastSeenAt:Date.now()-600000,lastConnectedAt:Date.now()-3600000},...extra});
@@ -58,7 +59,7 @@ const server = http.createServer(async(req,res) => {
       if(action==='download') {
         const a=state.clients.find(x=>x.id===data.id), name=`sing-box-${data.mode||'full'}-${a.username}.json`, ticket=randomBytes(32).toString('base64url');
         downloads.set(ticket,{name,content:{fixture:true,mode:data.mode||'full'},uses:0});
-        j.result={download:{url:`http://127.0.0.1:4173/api/download/${ticket}/${name}`,name}};
+        j.result={download:{url:`http://127.0.0.1:${server.address().port}/api/download/${ticket}/${name}`,name,expires:now()+120}};
       }
       j.status='success';j.message='Готово · оба сервера обновлены';j.finished=now();j.current=2;
     },action==='probe'?10000:1000);
@@ -73,4 +74,4 @@ const server = http.createServer(async(req,res) => {
     send(200,content,types[path.extname(p)] || 'application/octet-stream');
   }catch{send(404,{error:'Not found'});}
 });
-server.listen(4173,'127.0.0.1',()=>console.log('Local synthetic browser QA: http://127.0.0.1:4173/'));
+server.listen(port,'127.0.0.1',()=>console.log(`Local synthetic browser QA: http://127.0.0.1:${server.address().port}/`));

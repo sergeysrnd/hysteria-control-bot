@@ -126,10 +126,11 @@ class Jobs:
                 if not name.lower().endswith('.json'):
                     raise ValueError('Не удалось подготовить файл настроек JSON.')
                 ticket = secrets.token_urlsafe(32)
+                expires = time.time() + 120
                 with self.lock:
                     self.files = {k: v for k, v in self.files.items() if v['expires'] > time.time()}
-                    self.files[ticket] = {'name': name, 'content': content, 'expires': time.time() + 120, 'uses': 0}
-                result['download'] = {'url': ORIGIN + '/api/download/' + ticket + '/' + name, 'name': name}
+                    self.files[ticket] = {'name': name, 'content': content, 'expires': expires, 'uses': 0}
+                result['download'] = {'url': ORIGIN + '/api/download/' + ticket + '/' + name, 'name': name, 'expires': expires}
             status = result.pop('status', 'success')
             message = result.get('message', 'Готово')
         except Exception as error:
