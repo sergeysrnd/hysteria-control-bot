@@ -202,7 +202,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             path = urlsplit(self.path).path
             if self.command in ('GET', 'HEAD') and path == '/api/health':
-                return self.response(200, {'ok': True}, head=head)
+                return self.response(200, {'ok': True, 'serverScopes': True}, head=head)
             if self.command in ('GET', 'HEAD') and path.startswith('/api/download/'):
                 parts = path.removeprefix('/api/download/').split('/')
                 token = parts[0]

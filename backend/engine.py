@@ -13,7 +13,7 @@ from activity import ActivityTracker
 
 
 def revision(a):
-    fields = ['id', 'username', 'quota', 'expireTime', 'deviceNo', 'deleted', 'remark', 'kickUtilTime']
+    fields = ['id', 'username', 'quota', 'expireTime', 'deviceNo', 'deleted', 'remark', 'kickUtilTime', 'scope', 'homeNode']
     return hashlib.sha256(json.dumps([a.get(k) for k in fields], ensure_ascii=False).encode()).hexdigest()[:24]
 
 
@@ -22,6 +22,9 @@ def public_client(a, replica=None):
             'deviceNo', 'deleted', 'online', 'device', 'conAt', 'remark']
     result = {k: a.get(k, '' if k in ('username', 'remark') else 0) for k in keys}
     result['revision'] = revision(a)
+    result['homeNode'] = a.get('homeNode', 'primary')
+    result['scope'] = a.get('scope', 'both')
+    result['nodes'] = a.get('nodes', ['primary', 'backup'])
     result['replica'] = None if replica is None else {
         k: replica.get(k, 0) for k in ['download', 'upload', 'online', 'device', 'quota', 'deviceNo', 'deleted']}
     return result
@@ -48,7 +51,8 @@ class Engine:
         existing_stamps = Path('/var/lib/hui-client-bot/ha-password-stamps.json')
         if not stamp_path.exists() and existing_stamps.exists():
             self.store.write('ha-password-stamps.json', json.loads(existing_stamps.read_text()))
-        self.panel = ReplicatedPanel(self.primary, self.backup, self.store, UserError)
+        self.panel = ReplicatedPanel(self.primary, self.backup, self.store, UserError,
+                                    settings.get('client_scope_directory', '/var/lib/hui-client-scopes'))
         self.ops = {
             'primary': ServerOps(settings, self.primary),
             'backup': ServerOps(dict(settings, health_config=settings['replica']['health_config']), self.backup)}
@@ -86,19 +90,22 @@ class Engine:
             nodes.append(node)
         replica = {a['username']: a for a in accounts['backup'] or []}
         self.activity.update(accounts, int(time.time() * 1000))
-        if accounts['primary'] is not None:
-            self.client_rows = [public_client(a, replica.get(a['username'])) for a in accounts['primary']]
+        if any(rows is not None for rows in accounts.values()):
+            merged = self.panel.merge_accounts(accounts)
+            self.client_rows = [public_client(a, replica.get(a['username'])
+                if a['homeNode'] == 'primary' and a['scope'] == 'both' else None) for a in merged]
         for row in self.client_rows:
             row['activity'] = self.activity.client(row)
-        return {'nodes': nodes, 'clients': self.client_rows,
-                'clientsAvailable': accounts['primary'] is not None,
-                'clientsChecked': time.time() if accounts['primary'] is not None else None,
+        return {'nodes': nodes, 'clients': self.client_rows, 'features': {'serverScopes': True},
+                'clientsAvailable': any(rows is not None for rows in accounts.values()),
+                'clientsChecked': time.time() if any(rows is not None for rows in accounts.values()) else None,
                 'checked': time.time(), 'errors': errors,
                 'sync': self.store.read('ha-status.json', {'ok': None}),
                 'limitsPerNode': True}
 
     def account(self, aid, expected=None):
-        a = next((a for a in self.primary.accounts() if a['role'] != 'admin' and str(a['id']) == str(aid)), None)
+        a = self.panel.account(aid) if hasattr(self.panel, 'account') else next(
+            (a for a in self.primary.accounts() if a['role'] != 'admin' and str(a['id']) == str(aid)), None)
         if not a:
             raise self.UserError('Клиент не найден. Обнови список.')
         if expected is not None and (not expected or revision(a) != expected):
@@ -119,23 +126,13 @@ class Engine:
             raise ValueError('Комментарий должен содержать не больше 32 символов.')
         return value
 
-    def profile(self, a, mode):
+    def profile(self, a, mode, scope=None):
         if a['deleted'] or a['expireTime'] < time.time() * 1000:
             raise self.UserError('Клиент отключён или срок его доступа истёк.')
         if mode not in ('full', 'split'):
             raise ValueError('Неизвестный формат профиля.')
-        from ha import automatic_profile
-        # No Telegram calls and no replicated client_config side effects.
-        cfg, _ = self.Bot(self.s, panel=self.primary).client_config(a)
-        rows = self.primary.request('/config/listConfig', {'keys': ['HYSTERIA2_CONFIG_PORT_HOPPING']})
-        hopping = next((x['value'] for x in rows if x['key'] == 'HYSTERIA2_CONFIG_PORT_HOPPING'), '')
-        cfg = self.sync_outbound(cfg, self.primary.request('/config/getHysteria2Config'), hopping)
-        cfg = automatic_profile(cfg, self.s['replica']['outbound'])
-        if mode == 'split':
-            template = json.loads(Path('/opt/hui-client-bot/split-template.json').read_text())
-            template['outbounds'] = cfg['outbounds'] + [o for o in template['outbounds'] if o['type'] != 'hysteria2']
-            cfg = template
-        return 'sing-box-' + mode + '-' + a['username'] + '.json', json.dumps(cfg, ensure_ascii=False, indent=2).encode()
+        from scopes import build_profile
+        return build_profile(self.s, self.panels, a, mode, scope)
 
     def execute(self, action, data, progress):
         if hasattr(self.panel, 'passwords'):
@@ -189,6 +186,9 @@ class Engine:
             self.panel.sync()
             return {'message': 'Клиенты синхронизированы на обоих серверах'}
         if action == 'create':
+            from scopes import TITLES, scope_nodes
+            scope = data.get('scope', 'both')
+            scope_nodes(scope)
             name = str(data.get('name', '')).strip()
             if not re.fullmatch(r'[A-Za-z0-9_]{1,24}', name) or name.startswith('client_'):
                 raise ValueError('Имя: 1–24 латинские буквы, цифры или _. Префикс client_ добавляется автоматически.')
@@ -197,28 +197,30 @@ class Engine:
             devices = self.integer(data, 'devices', 1, 100, 3)
             remark = self.remark(data.get('remark', ''))
             username = 'client_' + name
-            if any(a['username'] == username for a in self.primary.accounts()):
-                raise self.UserError('Такой клиент уже существует. Открой его карточку.')
-            progress('Создаю клиента на основном и резервном серверах', 0, 2)
-            self.panel.request('/account/saveAccount', {'username': username, 'pass': secrets.token_hex(16),
+            progress('Создаю клиента: ' + TITLES[scope].lower(), 0, len(scope_nodes(scope)))
+            self.panel.create_client({'username': username, 'pass': secrets.token_hex(16),
                 'conPass': secrets.token_hex(16), 'quota': gb * 1024**3 if gb else -1,
                 'expireTime': int((time.time() + days * 86400) * 1000) if days else self.NO_EXPIRY,
-                'deviceNo': devices, 'deleted': 0, 'remark': remark})
-            a = next(a for a in self.primary.accounts() if a['username'] == username)
-            return {'message': 'Клиент создан на обоих серверах. Выбери формат профиля в карточке.', 'clientId': a['id']}
+                'deviceNo': devices, 'deleted': 0, 'remark': remark}, scope)
+            node = 'backup' if scope == 'backup' else 'primary'
+            a = next(a for a in self.panels[node].accounts() if a['username'] == username)
+            aid = 'b' + str(a['id']) if node == 'backup' else a['id']
+            return {'message': 'Клиент создан: ' + TITLES[scope].lower() + '. Настройки доступны в карточке.', 'clientId': aid}
         if action not in ('download', 'send_profile') and not data.get('revision'):
             raise ValueError('Обнови карточку клиента перед изменением.')
         a = self.account(data.get('id'), data.get('revision'))
         if action in ('download', 'send_profile'):
             progress('Формирую профиль sing-box', 0, 1)
-            name, content = self.profile(a, data.get('mode', 'full'))
+            name, content = self.profile(a, data.get('mode', 'full'), data.get('scope'))
             if action == 'send_profile':
                 self.Bot(self.s, panel=self.primary).document(name, content.decode())
                 return {'message': 'Файл отправлен в твой чат с ботом'}
             return {'message': 'Профиль готов к скачиванию', '_file': (name, content)}
         if data.get('confirm') is not True:
             raise ValueError('Подтверди изменение клиента.')
-        progress('Обновляю основную и резервную запись клиента', 0, 2)
+        from scopes import TITLES
+        placement = TITLES[a.get('scope', 'both')].lower()
+        progress('Обновляю клиента: ' + placement, 0, len(a.get('nodes', ['primary', 'backup'])))
         aid = a['id']
         if action == 'edit':
             fields = {}
@@ -248,7 +250,7 @@ class Engine:
         elif action == 'delete':
             self.panel.request('/hysteria2/hysteria2Kick', {'ids': [aid], 'kickUtilTime': 1})
             self.panel.request('/account/deleteAccount', {'id': aid})
-            if any(x['id'] == aid for x in self.primary.accounts()):
+            if any(str(x['id']) == str(a.get('_native_id', aid)) for x in self.panels[a.get('homeNode', 'primary')].accounts()):
                 raise self.UserError('Удаление не подтверждено.')
         elif action == 'reset':
             self.panel.request('/account/resetTraffic', {'id': aid})
@@ -257,10 +259,10 @@ class Engine:
         elif action == 'rotate':
             self.panel.request('/account/updateAccount', {'id': aid, 'conPass': secrets.token_hex(16)})
             self.panel.request('/hysteria2/hysteria2Kick', {'ids': [aid], 'kickUtilTime': 1})
-            return {'message': 'Пароль изменён на обоих серверах. Скачай и импортируй новый профиль.'}
+            return {'message': 'Пароль изменён: ' + placement + '. Скачай и импортируй новый профиль.'}
         else:
             raise ValueError('Неизвестное действие.')
-        return {'message': 'Изменение выполнено на обоих серверах'}
+        return {'message': 'Изменение выполнено: ' + placement}
 
     def bot_history(self):
         try:

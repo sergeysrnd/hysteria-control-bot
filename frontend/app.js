@@ -7,7 +7,7 @@ import '@fontsource/inter/cyrillic-700.css';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
-import {escapeHTML as e, bytes, ago, clientState, clientActivity, activeJob, filterClients, percent, memoryPercent, countLabel, profileAvailable, visibleJob, clientComment, clientEditValues, clientExpiryLabel, clientEditPatch, nodeTraffic, trafficAmount, trafficLabel, trafficQuota, clientLimitLabel} from './logic.js';
+import {escapeHTML as e, bytes, ago, clientState, clientActivity, activeJob, filterClients, percent, memoryPercent, countLabel, profileAvailable, visibleJob, clientComment, clientEditValues, clientExpiryLabel, clientEditPatch, nodeTraffic, trafficAmount, trafficLabel, trafficQuota, clientLimitLabel, profileScopes, scopeTitle} from './logic.js';
 
 const files = import.meta.glob('../node_modules/@phosphor-icons/core/assets/regular/{lock-key,arrows-clockwise,circle-notch,check-circle,warning-circle,x,hard-drives,monitor,arrows-left-right,cpu,caret-right,info,file-text,plus,users,user,house,download-simple,paper-plane-tilt,sliders-horizontal,play,pause,arrow-left,dots-three,stop,clock,plug,arrow-counter-clockwise,key,trash,magnifying-glass}.svg', {query:'?url', import:'default', eager:true});
 const icon = (name, cls = '') => `<img class="icon ${cls}" src="${files[`../node_modules/@phosphor-icons/core/assets/regular/${name}.svg`]}" alt="" aria-hidden="true">`;
@@ -17,6 +17,7 @@ const sheet = document.querySelector('#sheet');
 let state = null, token = '', tab = 'overview', selected = null, mode = 'full', search = '', filter = 'all', sort = 'name', listScroll = 0;
 let posting = false, pollTimer, lastError = '', modalAction = null, seenJobs = new Set(), started = false, pendingRequest = null;
 let refreshing = false;
+let profileScope = 'both';
 const profileDownload = new ProfileDownload({origin:location.origin,changed:() => render()});
 const dismissedJobs = new Set();
 const busy = () => posting || !!activeJob(state);
@@ -96,7 +97,7 @@ function overview() {
   const nodesOk = state.nodes.length === 2 && state.nodes.every(n => n.panel && n.running);
   const clients = state.clients || [], online = clients.filter(a => clientState(a).label === 'Подключён').length;
   return header('Обзор', 'Управление VPN') + freshness() +
-    `<section class="overview-state">${icon(nodesOk ? 'check-circle' : 'warning-circle')}<h2>${nodesOk ? 'VPN запущен на обоих серверах' : 'Проверь состояние серверов'}</h2><p>${nodesOk ? 'Настройки клиентов включают оба сервера. Приложение выбирает доступный автоматически.' : 'Открой раздел «Серверы», чтобы узнать, что произошло.'}</p></section>` +
+    `<section class="overview-state">${icon(nodesOk ? 'check-circle' : 'warning-circle')}<h2>${nodesOk ? 'VPN запущен на обоих серверах' : 'Проверь состояние серверов'}</h2><p>${nodesOk ? 'Создавай клиентов на одном или обоих серверах. В карточке можно выбрать сервер для профиля.' : 'Открой раздел «Серверы», чтобы узнать, что произошло.'}</p></section>` +
     `<div class="summary-pair"><div><strong>${state.clientsAvailable ? clients.length : '—'}</strong><span>всего клиентов</span></div><div><strong>${state.clientsAvailable ? online : '—'}</strong><span>подключены сейчас</span></div></div>` +
     button(icon('plus') + 'Добавить клиента', 'create', 'primary wide', disable()) +
     `<h2 class="section-title">Быстрые действия</h2>` +
@@ -116,7 +117,7 @@ function clients() {
     ${!state.clientsAvailable ? '<div class="notice">Нет связи с основной панелью. Показан последний полученный список.</div>' : ''}
     <div class="client-list">${rows.map(a => {
       const status = clientState(a);
-      return `<button class="client-row" data-cmd="card" data-id="${e(a.id)}"><span class="client-icon">${icon('user')}</span><span class="client-main"><strong>${e(name(a))}</strong>${clientComment(a) ? `<small class="client-comment">${e(clientComment(a))}</small>` : ''}<span class="${status.tone}">${dot(status.tone)}${e(status.label)}</span><small class="client-activity">${e(clientActivity(a).label)}</small><span class="client-traffic">Трафик: <strong>${e(trafficLabel(a))}</strong></span><small>${e(date(a.expireTime))} · ${e(clientLimitLabel(a))}</small></span>${icon('caret-right')}</button>`;
+      return `<button class="client-row" data-cmd="card" data-id="${e(a.id)}"><span class="client-icon">${icon('user')}</span><span class="client-main"><strong>${e(name(a))}</strong>${clientComment(a) ? `<small class="client-comment">${e(clientComment(a))}</small>` : ''}<span class="${status.tone}">${dot(status.tone)}${e(status.label)}</span><small class="client-activity">${e(clientActivity(a).label)}</small><small class="client-placement">${e(scopeTitle(a.scope || 'both'))}</small><span class="client-traffic">Трафик: <strong>${e(trafficLabel(a))}</strong></span><small>${e(date(a.expireTime))} · ${e(clientLimitLabel(a))}</small></span>${icon('caret-right')}</button>`;
     }).join('') || '<div class="empty">Клиенты не найдены</div>'}</div>`;
 }
 
@@ -124,7 +125,11 @@ function clientCard() {
   const a = state.clients.find(a => String(a.id) === String(selected));
   if (!a) { selected = null; return clients(); }
   const status = clientState(a);
-  const prepared = profileDownload.view({id:a.id,revision:a.revision,mode});
+  const needsPrimary = a.homeNode === 'backup' && a.scope === 'both';
+  const mutationDisabled = `${disable()} ${needsPrimary ? 'disabled' : ''}`;
+  const scopes = state.features?.serverScopes ? profileScopes(a) : ['both'];
+  if (!scopes.includes(profileScope)) profileScope = scopes[0];
+  const prepared = profileDownload.view({id:a.id,revision:a.revision,mode,scope:profileScope});
   const preparing = ['preparing','checking'].includes(prepared.phase);
   const prepareLabel = prepared.phase === 'preparing' ? 'Готовлю файл…' : prepared.phase === 'checking' ? 'Проверяю файл…' : prepared.phase === 'ready' ? 'Подготовить заново' : prepared.phase === 'done' ? 'Подготовить ещё раз' : 'Подготовить файл';
   const downloadControls = `${prepared.phase === 'ready' || prepared.phase === 'saving' ? `<p class="download-status" role="status">Файл готов: ${e(prepared.download.name)}</p>${button(icon('download-simple') + (prepared.phase === 'saving' ? 'Открываю скачивание…' : 'Скачать файл'), 'save-profile', 'primary wide', `${disable()} ${prepared.phase === 'saving' || !profileAvailable(a) ? 'disabled' : ''}`)}` : ''}
@@ -136,15 +141,16 @@ function clientCard() {
     return `<span>${e(trafficAmount(nodeTraffic(node)))}</span>${usage ? `<small>из ${e(bytes(usage.limit))}</small><progress class="traffic-progress ${usage.percent >= 80 ? 'near-limit' : ''}" max="100" value="${usage.percent}" aria-label="Использование лимита: ${e(title)} сервер">${Math.round(usage.percent)}%</progress>` : knownLimit ? node.quota < 0 ? '<small>Без лимита</small>' : `<small>Лимит ${e(bytes(node.quota))}</small>` : ''}`;
   };
   return button(icon('arrow-left') + 'К списку клиентов', 'back-clients', 'back-button') +
-    header(name(a), clientComment(a) || 'Управление доступом', button(icon('dots-three'), 'client-menu', 'icon-button', 'aria-label="Другие действия клиента"')) +
+    header(name(a), [clientComment(a),scopeTitle(a.scope || 'both')].filter(Boolean).join(' · '), button(icon('dots-three'), 'client-menu', 'icon-button', `aria-label="Другие действия клиента" ${mutationDisabled}`)) +
     badge(status.label, status.tone) + `<p class="access-summary">${e(date(a.expireTime))} · ${e(clientLimitLabel(a))}<br><span class="client-activity">${e(clientActivity(a).label)}</span><br><span class="card-traffic">Трафик: <strong>${e(trafficLabel(a))}</strong></span></p><p class="small muted activity-detail">${e(clientActivity(a).detail)}</p>` +
-    `<section class="profiles"><h2>Настройки подключения</h2><p>Файл для sing-box · оба сервера включены.</p><div class="segmented" aria-label="Режим подключения">${button('Весь интернет', 'mode', mode === 'full' ? 'selected' : '', 'data-mode="full" aria-pressed="' + (mode === 'full') + '"')}${button('По списку', 'mode', mode === 'split' ? 'selected' : '', 'data-mode="split" aria-pressed="' + (mode === 'split') + '"')}</div><p class="mode-help">${mode === 'full' ? 'Весь интернет-трафик через VPN.' : 'Только адреса из настроенного списка идут через VPN. Остальной трафик — напрямую.'}</p>
+    `<section class="profiles"><h2>Настройки подключения</h2><label class="profile-server">Сервер профиля<select id="profile-scope" aria-label="Сервер профиля">${scopes.map(scope => `<option value="${scope}" ${scope === profileScope ? 'selected' : ''}>${scopeTitle(scope)}</option>`).join('')}</select></label><p class="small muted">${profileScope === 'both' ? 'Автовыбор доступного сервера.' : 'В файле будет только выбранный сервер.'}</p><div class="segmented" aria-label="Режим подключения">${button('Весь интернет', 'mode', mode === 'full' ? 'selected' : '', 'data-mode="full" aria-pressed="' + (mode === 'full') + '"')}${button('По списку', 'mode', mode === 'split' ? 'selected' : '', 'data-mode="split" aria-pressed="' + (mode === 'split') + '"')}</div><p class="mode-help">${mode === 'full' ? 'Весь интернет-трафик через VPN.' : 'Только адреса из настроенного списка идут через VPN. Остальной трафик — напрямую.'}</p>
     ${!profileAvailable(a) ? '<p class="notice">Чтобы получить настройки, включи доступ и проверь его срок.</p>' : ''}
     ${downloadControls}
     ${button(icon('paper-plane-tilt') + 'Получить в Telegram', 'send-profile', 'secondary wide', `${disable()} ${!profileAvailable(a) ? 'disabled' : ''}`)}</section>` +
-    button(icon('sliders-horizontal') + '<span>Изменить параметры</span>' + icon('caret-right'), 'edit', 'link-row', disable()) +
-    button(icon(a.deleted ? 'play' : 'pause') + (a.deleted ? '<span>Включить доступ</span>' : '<span>Отключить доступ</span>') + icon('caret-right'), a.deleted ? 'enable' : 'disable', 'link-row', disable()) +
-    `<details class="usage-details" data-details="client-${e(a.id)}"><summary>Расход и устройства</summary><p class="small muted">Лимит действует на каждом сервере отдельно. Расход — с последнего сброса счётчиков.</p><table class="usage-table"><thead><tr><th>Сервер</th><th>Трафик</th><th>Устройства</th></tr></thead><tbody><tr><th>Основной</th><td>${usageCell(a, 'Основной')}</td><td>${a.device} из ${a.deviceNo}</td></tr><tr><th>Резервный</th><td>${usageCell(a.replica, 'Резервный')}</td><td>${a.replica ? `${a.replica.device} из ${a.replica.deviceNo}` : 'Нет данных'}</td></tr></tbody></table><p class="small muted">Скачанное и отправленное суммируются. Логин: ${e(a.username)}.</p></details>`;
+    (needsPrimary ? '<p class="notice">Для изменения общего клиента нужна основная панель. Настройки резервного сервера можно скачать отдельно.</p>' : '') +
+    button(icon('sliders-horizontal') + '<span>Изменить параметры</span>' + icon('caret-right'), 'edit', 'link-row', mutationDisabled) +
+    button(icon(a.deleted ? 'play' : 'pause') + (a.deleted ? '<span>Включить доступ</span>' : '<span>Отключить доступ</span>') + icon('caret-right'), a.deleted ? 'enable' : 'disable', 'link-row', mutationDisabled) +
+    `<details class="usage-details" data-details="client-${e(a.id)}"><summary>Расход и устройства</summary><p class="small muted">${e(scopeTitle(a.scope || 'both'))}. Расход — с последнего сброса счётчиков.</p><table class="usage-table"><thead><tr><th>Сервер</th><th>Трафик</th><th>Устройства</th></tr></thead><tbody>${(a.nodes || ['primary','backup']).map(node => {const metrics = node === (a.homeNode || 'primary') ? a : a.homeNode === 'backup' ? null : a.replica; return `<tr><th>${node === 'primary' ? 'Основной' : 'Резервный'}</th><td>${usageCell(metrics, scopeTitle(node))}</td><td>${metrics ? `${metrics.device} из ${metrics.deviceNo}` : 'Нет данных'}</td></tr>`;}).join('')}</tbody></table><p class="small muted">Скачанное и отправленное суммируются. Логин: ${e(a.username)}.</p></details>`;
 }
 
 function render() {
@@ -210,10 +216,11 @@ function editForm(create) {
   const number = (label, field, help, max, value = '', step = '1') => `<label>${label}<input name="${field}" type="number" inputmode="numeric" min="0" max="${max}" step="${step}" value="${e(value)}" ${create ? 'required' : ''}><small>${help}</small></label>`;
   const expiry = `<label class="expiry-choice">Срок доступа<span class="current-expiry">${e(create ? '' : clientExpiryLabel(a))}</span><select name="expiry_mode" aria-label="Изменение срока"><option value="keep">Оставить текущий срок</option><option value="unlimited">Без срока</option><option value="days">Задать новый срок от сегодня</option></select></label><label class="expiry-days" hidden>Новый срок, дней<input name="days" type="number" inputmode="numeric" min="1" max="3650" step="1" disabled><small>От 1 до 3650 дней, начиная с момента сохранения.</small></label>`;
   modal(create ? 'Добавить клиента' : 'Изменить параметры', `<form id="client-form">${create ? '<label>Имя<input name="name" autocomplete="off" pattern="[A-Za-z0-9_]{1,24}" maxlength="24" required placeholder="Например, phone"><small>Латинские буквы, цифры и _. До 24 символов.</small></label>' : '<p>Текущие параметры клиента. Меняй только то, что нужно.</p>'}
+    ${create ? `<label>Создать на сервере<select name="scope" aria-label="Создать на сервере">${(state.features?.serverScopes ? ['both','primary','backup'] : ['both']).map(scope => `<option value="${scope}">${scopeTitle(scope)}</option>`).join('')}</select><small>${state.features?.serverScopes ? 'Клиент на одном сервере не копируется на другой.' : 'Обновление управления серверами ещё не установлено.'}</small></label>` : `<p class="small muted">${e(scopeTitle(a.scope || 'both'))}</p>`}
     ${create ? `<div class="form-pair">${number('Срок, дней', 'days', '0 — без срока', 3650, 0)}${number('Лимит, ГБ', 'gb', '0 — без лимита на каждом сервере', 100000, 0)}</div>` : expiry + number('Лимит, ГБ', 'gb', '0 — без лимита на каждом сервере', 100000, current.gb, 'any')}
     <label>Устройств на каждом сервере<input name="devices" type="number" inputmode="numeric" min="1" max="100" step="1" value="${create ? 3 : a.deviceNo}" required></label>
     <label>Комментарий<textarea name="remark" maxlength="32" rows="2">${create ? '' : e(clientComment(a))}</textarea><small>Не больше 32 символов.</small></label>
-    <p class="small muted">${create ? 'Клиент будет создан на обоих серверах. По умолчанию — без срока и лимита трафика.' : 'Использованный трафик и пароль сохранятся. Уменьшение лимита ниже расхода ограничит доступ.'}</p>
+    <p class="small muted">${create ? 'По умолчанию — без срока и лимита трафика. Лимиты действуют на каждом выбранном сервере отдельно.' : 'Использованный трафик и пароль сохранятся. Уменьшение лимита ниже расхода ограничит доступ.'}</p>
     <button class="primary wide" type="submit">${create ? 'Создать клиента' : 'Сохранить параметры'}</button><p id="form-error" class="form-error" role="alert"></p></form>`, {type:create ? 'create' : 'edit', account:a});
 }
 
@@ -264,7 +271,7 @@ async function refreshState() {
     for (const j of next.jobs || []) {
       if (!['queued','running'].includes(j.status) && !seenJobs.has(j.id)) {
         seenJobs.add(j.id);
-        if (j.result?.clientId) { selected = j.result.clientId; tab = 'clients'; }
+        if (j.result?.clientId) { selected = j.result.clientId; tab = 'clients'; profileScope = 'both'; mode = 'full'; }
         if (j.result?.download) profileDownload.check(j.id, j.result.download);
         toast(j.message, j.status !== 'success');
       }
@@ -290,12 +297,12 @@ document.addEventListener('click', async event => {
   if (cmd === 'login') return login();
   if (cmd === 'close-sheet') return closeModal();
   if (cmd === 'save-profile') {
-    if (a && profileAvailable(a)) profileDownload.save({...clientData,mode}, {telegram:tg,document,
+    if (a && profileAvailable(a)) profileDownload.save({...clientData,mode,scope:profileScope}, {telegram:tg,document,
       cancelled:() => toast('Скачивание отменено. Файл можно скачать повторным нажатием.')});
     return;
   }
   if (cmd === 'tab' || cmd.startsWith('go-')) { tab = cmd === 'tab' ? target.dataset.tab : cmd.slice(3); selected = null; render(); window.scrollTo(0,0); return; }
-  if (cmd === 'card') { listScroll = window.scrollY; selected = target.dataset.id; mode = 'full'; render(); window.scrollTo(0,0); return; }
+  if (cmd === 'card') { listScroll = window.scrollY; selected = target.dataset.id; mode = 'full'; profileScope = 'both'; render(); window.scrollTo(0,0); return; }
   if (cmd === 'back-clients') { selected = null; render(); window.scrollTo(0,listScroll); return; }
   if (cmd === 'mode') { mode = target.dataset.mode; render(); return; }
   if (cmd === 'filter') { filter = target.dataset.filter; render(); return; }
@@ -313,7 +320,8 @@ document.addEventListener('click', async event => {
   if (cmd === 'client-menu') return modal('Действия клиента', `<p class="muted">${e(a.username)}</p>` + [['kick','plug','Разорвать соединения'],['reset','arrow-counter-clockwise','Сбросить трафик'],['rotate','key','Сменить пароль'],['delete','trash','Удалить клиента']].map(([action,ico,text]) => button(icon(ico)+`<span>${text}</span>`,action,'link-row'+(action === 'delete' ? ' destructive' : ''),disable())).join(''));
   if (['disable','enable','kick','reset','rotate','delete'].includes(cmd)) {
     const texts = {disable:['Отключить клиента?', 'Доступ будет отключён на обоих серверах, текущие соединения закроются.'],enable:['Включить клиента?','Доступ будет включён на обоих серверах. Срок и лимиты сохранятся.'],kick:['Разорвать соединения?','Текущие соединения на обоих узлах закроются. Клиент сможет подключиться снова.'],reset:['Сбросить трафик?','Счётчики расхода клиента обнулятся на обоих серверах.'],rotate:['Сменить пароль?','Старые профили перестанут работать. Потребуется скачать и импортировать новые.'],delete:['Удалить клиента?','Клиент будет удалён с обоих серверов. Действие необратимо.']};
-    return confirmation(cmd, clientData, texts[cmd][0], `${a.username}. ${texts[cmd][1]}`, ['delete','disable','reset'].includes(cmd));
+    const location = a.scope === 'primary' ? 'на основном сервере' : a.scope === 'backup' ? 'на резервном сервере' : 'на обоих серверах';
+    return confirmation(cmd, clientData, texts[cmd][0], `${a.username}. ${texts[cmd][1].replace('на обоих серверах',location).replace('на обоих узлах',location).replace('с обоих серверов',a.scope === 'primary' ? 'с основного сервера' : a.scope === 'backup' ? 'с резервного сервера' : 'с обоих серверов')}`, ['delete','disable','reset'].includes(cmd));
   }
   if (cmd === 'confirmed') { const action = modalAction; closeModal(); return run(action.type, action.data); }
   if (cmd === 'retry') { const request = pendingRequest; closeModal(); if(request) return run(request.action, request.data, request); }
@@ -321,7 +329,7 @@ document.addEventListener('click', async event => {
   if (['probe','refresh','sync','node-probe','download','send-profile'].includes(cmd)) {
     if (sheet.open) closeModal();
     return run(cmd === 'node-probe' ? 'probe' : cmd === 'send-profile' ? 'send_profile' : cmd,
-      cmd === 'node-probe' ? {node:id} : ['download','send-profile'].includes(cmd) ? {...clientData,mode} : {});
+      cmd === 'node-probe' ? {node:id} : ['download','send-profile'].includes(cmd) ? {...clientData,mode,scope:profileScope} : {});
   }
 });
 
@@ -329,6 +337,7 @@ document.addEventListener('input', event => {
   if (event.target.id === 'search') { search = event.target.value; render(); }
 });
 document.addEventListener('change', event => {
+  if (event.target.id === 'profile-scope') { profileScope = event.target.value; render(); }
   if (event.target.id === 'client-sort') { sort = event.target.value; render(); }
   if (event.target.name === 'expiry_mode') {
     const label = sheet.querySelector('.expiry-days'), input = label.querySelector('input');

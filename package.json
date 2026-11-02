@@ -9,6 +9,7 @@
     "test": "node --test tests/ui-logic.test.js tests/download.test.js",
     "test:preview": "node tests/fixture-server.mjs",
     "test:download-ui": "node tests/profile-download.browser.mjs",
+    "test:scopes-ui": "node tests/server-scopes.browser.mjs",
     "test:python": "python tools/run_python_tests.py"
   },
   "devDependencies": {

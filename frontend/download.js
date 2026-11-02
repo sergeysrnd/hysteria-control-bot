@@ -23,7 +23,7 @@ export function saveProfile(download, {telegram, document, origin, cancelled = (
   completed(true);
 }
 
-const ownerKey = owner => `${owner?.id}:${owner?.mode}:${owner?.revision}`;
+const ownerKey = owner => `${owner?.id}:${owner?.mode}:${owner?.scope || 'both'}:${owner?.revision}`;
 
 export class ProfileDownload {
   constructor({origin, request = (url,options) => globalThis.fetch(url,options), now = Date.now, changed = () => {}}) {

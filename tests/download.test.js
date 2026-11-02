@@ -2,6 +2,21 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {saveProfile, ProfileDownload} from '../frontend/download.js';
 
+test('a prepared file belongs to the selected server as well as client and mode',async()=>{
+  const now=Date.now(), origin='https://tgbot.batldc.ru', name='sing-box-full-backup-client_fixture.json';
+  const request=async()=>({ok:true,headers:new Headers({'Content-Type':'application/json','Content-Disposition':`attachment; filename="${name}"`})});
+  const download={name,url:origin+'/api/download/'+'b'.repeat(43)+'/'+name,expires:now/1000+120};
+  const owner={id:1,mode:'full',scope:'backup',revision:'fixture'};
+  const state=new ProfileDownload({origin,request,now:()=>now});
+  state.begin(owner);state.attach(owner,'job');await state.check('job',download);
+  assert.equal(state.view(owner).phase,'ready');
+  for(const scope of ['primary','both']) {
+    assert.equal(state.view({...owner,scope}).phase,'idle');
+    assert.equal(state.save({...owner,scope},{}),false);
+  }
+  assert.equal(state.view(owner).phase,'ready');
+});
+
 const origin='https://tgbot.batldc.ru';
 const file={name:'sing-box-full-client_fixture.json',url:origin+'/api/download/'+'a'.repeat(43)+'/sing-box-full-client_fixture.json'};
 function environment(telegram) {

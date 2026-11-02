@@ -1,5 +1,16 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {profileScopes, scopeTitle} from '../frontend/logic.js';
+
+test('single-server clients expose only their server and count its traffic once',()=>{
+  for(const node of ['primary','backup']) {
+    const a={nodes:[node],scope:node,homeNode:node,download:100,upload:50,quota:-1,replica:null};
+    assert.deepEqual(profileScopes(a),[node]);
+    assert.equal(clientTraffic(a).total,150);assert.equal(clientTraffic(a).complete,true);
+    assert.equal(clientLimitLabel(a),'Без лимита');assert.ok(scopeTitle(node).includes('сервер'));
+  }
+  assert.deepEqual(profileScopes({nodes:['primary','backup']}),['both','primary','backup']);
+});
 import {escapeHTML, bytes, ago, clientState, clientActivity, filterClients, activeJob, percent, memoryPercent, countLabel, profileAvailable, visibleJob, clientComment, commentUpdate, clientEditValues, clientExpiryLabel, clientEditPatch, nodeTraffic, clientTraffic, trafficAmount, trafficLabel, trafficQuota, clientLimitLabel} from '../frontend/logic.js';
 const base = {id:1,username:'client_phone',remark:'Телефон',expireTime:253370736000000,deleted:0,online:false,quota:-1,download:0,upload:0,kickUtilTime:0};
 const clock = 1793253600000;

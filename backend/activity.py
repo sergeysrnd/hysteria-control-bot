@@ -54,14 +54,15 @@ class ActivityTracker:
 
     def client(self, account):
         username = account['username']
+        nodes = account.get('nodes', ['primary', 'backup'])
         records = []
-        for node in ('primary', 'backup'):
+        for node in nodes:
             node_records = self.nodes.get(node, {})
             if isinstance(node_records, dict):
                 records.extend(r for r in node_records.values() if isinstance(r, dict)
                                and isinstance(r.get('identity'), list) and r['identity'][:1] == [username])
-        online = any(users.get(username) is True for users in self.online.values())
-        complete = all(self.available.get(node, False) for node in ('primary', 'backup'))
+        online = any(self.online.get(node, {}).get(username) is True for node in nodes)
+        complete = all(self.available.get(node, False) for node in nodes)
         latest = lambda field: max((self.timestamp(r.get(field), self.checked_at) or 0 for r in records), default=0) or None
         return {'online': True if online else False if complete else None,
                 'lastSeenAt': latest('lastSeenAt'), 'lastConnectedAt': latest('lastConnectedAt'),

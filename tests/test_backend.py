@@ -122,7 +122,7 @@ class HttpTests(unittest.TestCase):
     def test_anonymous_cannot_read_or_mutate_and_health_is_generic(self):
         self.assertEqual(self.request('/api/state')[0],401)
         self.assertEqual(self.request('/api/jobs','POST',{'action':'create'})[0],401)
-        status,data,_=self.request('/api/health');self.assertEqual((status,data),(200,{'ok':True}))
+        status,data,_=self.request('/api/health');self.assertEqual((status,data),(200,{'ok':True,'serverScopes':True}))
     def test_signed_owner_can_read_state_and_wrong_origin_rejected(self):
         status,session,_=self.request('/api/session','POST',{'initData':signed()},{'Origin':ORIGIN})
         self.assertEqual(status,200)

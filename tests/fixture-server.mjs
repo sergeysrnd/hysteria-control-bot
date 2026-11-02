@@ -7,8 +7,8 @@ const root = path.resolve('dist');
 const port = Number(process.env.HUI_FIXTURE_PORT || 4173);
 const now = () => Date.now()/1000;
 const downloads = new Map();
-const sample = (id,username,extra={}) => ({id,username,quota:-1,download:512*1024**2,upload:20*1024**2,expireTime:253370736000000,kickUtilTime:0,deviceNo:3,deleted:0,online:false,device:0,remark:'',revision:'fixture-'+id,replica:{upload:0,download:0,device:0,deviceNo:3,online:false,quota:-1},activity:{online:false,complete:true,checkedAt:Date.now(),lastSeenAt:Date.now()-600000,lastConnectedAt:Date.now()-3600000},...extra});
-const state = {
+const sample = (id,username,extra={}) => ({id,username,scope:'both',nodes:['primary','backup'],homeNode:'primary',quota:-1,download:512*1024**2,upload:20*1024**2,expireTime:253370736000000,kickUtilTime:0,deviceNo:3,deleted:0,online:false,device:0,remark:'',revision:'fixture-'+id,replica:{upload:0,download:0,device:0,deviceNo:3,online:false,quota:-1},activity:{online:false,complete:true,checkedAt:Date.now(),lastSeenAt:Date.now()-600000,lastConnectedAt:Date.now()-3600000},...extra});
+const state = {features:{serverScopes:true},
   nodes:[
     {id:'primary',title:'Основной',address:'85.202.86.26',panel:true,running:true,checked:now(),cpu:8,memoryUsed:620*1024**2,memoryTotal:2*1024**3,diskUsed:3*1024**3,diskTotal:20*1024**3,uptime:314000,cores:2,version:'v2.12.3',panelVersion:'v0.0.25',online:2,devices:2,probe:{ok:true,checked:now()-12,seconds:2.1}},
     {id:'backup',title:'Резервный',address:'193.42.122.162',panel:true,running:true,checked:now(),cpu:4,memoryPercent:24,version:'v2.12.3',panelVersion:'v0.0.25',online:1,devices:1,probe:{ok:true,checked:now()-12,seconds:3.4}}
@@ -19,6 +19,7 @@ const state = {
 const server = http.createServer(async(req,res) => {
   const send = (code,data,type='application/json') => {res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store'});res.end(type==='application/json'?JSON.stringify(data):data);};
   const u = new URL(req.url,'http://127.0.0.1');
+  if(u.pathname==='/favicon.ico'){res.writeHead(204);res.end();return;}
   if(u.pathname.startsWith('/api/download/')) {
     const [, , , token, name]=u.pathname.split('/'), file=downloads.get(token);
     if(!file || file.name!==name || file.uses>=3)return send(410,{error:'Expired'});
@@ -43,7 +44,8 @@ const server = http.createServer(async(req,res) => {
     send(202,j);
     setTimeout(() => {
       if(action==='create') {
-        const a=sample(state.clients.length+1,'client_'+data.name,{remark:data.remark || '',deviceNo:data.devices || 3});state.clients.push(a);j.result={clientId:a.id};
+        const scope=data.scope||'both', id=(scope==='backup'?'b':'')+(state.clients.length+1);
+        const a=sample(id,'client_'+data.name,{scope,nodes:scope==='both'?['primary','backup']:[scope],homeNode:scope==='backup'?'backup':'primary',replica:scope==='both'?{upload:0,download:0,device:0,deviceNo:3,online:false,quota:-1}:null,remark:data.remark || '',deviceNo:data.devices || 3});state.clients.push(a);j.result={clientId:a.id};
       }
       if(action==='disable')state.clients.find(x=>x.id===data.id).deleted=1;
       if(action==='enable')state.clients.find(x=>x.id===data.id).deleted=0;
@@ -53,15 +55,15 @@ const server = http.createServer(async(req,res) => {
         if ('devices' in data) a.deviceNo=data.devices;
         if ('gb' in data) a.quota=data.gb ? data.gb*1024**3 : -1;
         if ('days' in data) a.expireTime=data.days ? Date.now()+data.days*86400000 : 253370736000000;
-        a.replica={...a.replica,quota:a.quota,deviceNo:a.deviceNo};
+        if(a.scope==='both')a.replica={...a.replica,quota:a.quota,deviceNo:a.deviceNo};
       }
       if(action==='probe')for(const n of state.nodes)n.probe={ok:true,checked:now(),seconds:2};
       if(action==='download') {
-        const a=state.clients.find(x=>x.id===data.id), name=`sing-box-${data.mode||'full'}-${a.username}.json`, ticket=randomBytes(32).toString('base64url');
-        downloads.set(ticket,{name,content:{fixture:true,mode:data.mode||'full'},uses:0});
+        const a=state.clients.find(x=>x.id===data.id), scope=data.scope||a.scope||'both', name=`sing-box-${data.mode||'full'}${scope==='both'?'':'-'+scope}-${a.username}.json`, ticket=randomBytes(32).toString('base64url');
+        downloads.set(ticket,{name,content:{fixture:true,mode:data.mode||'full',scope,outbounds:(scope==='both'?['primary','backup']:[scope]).map(node=>({type:'hysteria2',server:node+'.example.test'}))},uses:0});
         j.result={download:{url:`http://127.0.0.1:${server.address().port}/api/download/${ticket}/${name}`,name,expires:now()+120}};
       }
-      j.status='success';j.message='Готово · оба сервера обновлены';j.finished=now();j.current=2;
+      j.status='success';j.message=action==='create'?'Клиент создан':action==='download'?'Профиль готов к скачиванию':'Готово';j.finished=now();j.current=2;
     },action==='probe'?10000:1000);
     return;
   }

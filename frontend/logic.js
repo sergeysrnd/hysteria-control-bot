@@ -104,10 +104,12 @@ export function nodeTraffic(node) {
   return node && valid(node.upload) && valid(node.download) ? node.upload + node.download : null;
 }
 export function clientTraffic(account) {
-  const primary = nodeTraffic(account), backup = nodeTraffic(account.replica);
-  const known = [primary, backup].filter(value => value != null);
+  const nodes = account.nodes || ['primary','backup'];
+  const primary = account.homeNode === 'backup' ? null : nodeTraffic(account);
+  const backup = account.homeNode === 'backup' ? nodeTraffic(account) : nodeTraffic(account.replica);
+  const known = nodes.map(node => node === 'primary' ? primary : backup).filter(value => value != null);
   return {primary, backup, total:known.length ? known.reduce((a,b) => a + b, 0) : null,
-    complete:known.length === 2};
+    complete:known.length === nodes.length};
 }
 export function trafficAmount(value) {
   return value == null ? 'Нет данных' : value > 0 && value < 1024 ** 2 ? '<1 МБ' : bytes(value);
@@ -122,11 +124,17 @@ export function trafficQuota(node) {
   return {used, limit, percent:limit === 0 ? 100 : Math.min(100, used / limit * 100)};
 }
 export function clientLimitLabel(account) {
+  if (account.nodes?.length === 1) return account.quota < 0 ? 'Без лимита' : bytes(account.quota);
   const primary = account.quota, backup = account.replica?.quota;
   if (typeof primary !== 'number' || typeof backup !== 'number' || !Number.isFinite(primary) || !Number.isFinite(backup)) return 'Лимиты по серверам';
   if (primary < 0 && backup < 0) return 'Без лимита';
   return primary === backup && primary >= 0 ? `${bytes(primary)} на сервер` : 'Разные лимиты';
 }
+export function profileScopes(account) {
+  const nodes = account.nodes || ['primary','backup'];
+  return nodes.length === 2 ? ['both','primary','backup'] : nodes;
+}
+export const scopeTitle = scope => ({both:'Оба сервера',primary:'Основной сервер',backup:'Резервный сервер'}[scope] || 'Серверы');
 export function filterClients(rows, search, filter, sort = 'name', now = Date.now()) {
   const text = search.trim().toLowerCase();
   return rows.filter(a => (!text || `${a.username} ${clientComment(a)}`.toLowerCase().includes(text)) &&

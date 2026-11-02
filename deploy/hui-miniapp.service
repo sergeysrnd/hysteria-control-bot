@@ -10,7 +10,7 @@ Group=hui-client-bot
 ExecStart=/usr/bin/python3 /opt/hui-miniapp/app.py
 Restart=on-failure
 RestartSec=5
-StateDirectory=hui-miniapp
+StateDirectory=hui-miniapp hui-client-scopes
 StateDirectoryMode=0700
 UMask=0077
 NoNewPrivileges=true
@@ -20,7 +20,7 @@ PrivateTmp=true
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true
-ReadWritePaths=/var/lib/hui-miniapp
+ReadWritePaths=/var/lib/hui-miniapp /var/lib/hui-client-scopes
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 
 [Install]

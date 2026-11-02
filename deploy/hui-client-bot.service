@@ -11,6 +11,8 @@ ExecStart=/usr/bin/python3 /opt/hui-client-bot/bot.py
 Restart=on-failure
 RestartSec=5
 UMask=0077
+StateDirectory=hui-client-scopes
+StateDirectoryMode=0700
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
@@ -18,7 +20,7 @@ PrivateTmp=true
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true
-ReadWritePaths=/var/lib/hui-client-bot
+ReadWritePaths=/var/lib/hui-client-bot /var/lib/hui-client-scopes
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 
 [Install]
