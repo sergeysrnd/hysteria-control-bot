@@ -167,6 +167,9 @@ class AdapterTests(unittest.TestCase):
                 owner.calls.append((path,data));owner.a.update({k:v for k,v in data.items() if k!='id'})
         self.engine=Engine.__new__(Engine);self.engine.UserError=ValueError;self.engine.NO_EXPIRY=253370736000000
         self.engine.primary=self.engine.panel=Panel()
+        self.engine.s={}
+        self.engine.panels={'primary':self.engine.primary}
+        self.a.update(scope='primary',homeNode='primary',nodes=['primary'])
     def test_no_secret_fields_leak(self):
         self.assertNotIn('secret', public_client(self.a));self.assertNotIn('role',public_client(self.a))
     def test_revisions_ignore_counters_but_detect_settings_changes(self):

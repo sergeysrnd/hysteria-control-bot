@@ -1,4 +1,4 @@
-// Real rendering + official Telegram JS SDK; the native bridge models Android's 10-second guard.
+// Official Telegram SDK: Android uses chat delivery; iOS tests the native gesture guard.
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {once} from 'node:events';
@@ -12,6 +12,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const output=process.env.QA_OUTPUT_DIR;
 let browser,server,activePage;
 const results=[];
+const errors=[],jobs=[];
 try {
   if(output)await fs.mkdir(output,{recursive:true});
   const sdk=process.env.TELEGRAM_SDK_PATH ? await fs.readFile(process.env.TELEGRAM_SDK_PATH,'utf8') :
@@ -28,6 +29,9 @@ try {
   browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL ? {channel:process.env.PLAYWRIGHT_CHANNEL} : {})});
   const page=await browser.newPage({viewport:{width:390,height:844}});
   activePage=page;
+  page.on('pageerror',error=>errors.push(error.message));
+  page.on('console',message=>{if(['error','warning'].includes(message.type()))errors.push(message.text());});
+  page.on('request',request=>{if(request.url().endsWith('/api/jobs'))jobs.push(request.postDataJSON());});
   await page.addInitScript(()=>{
     window.review={lastClick:0,nativeRequests:[],nextStatus:'downloading'};
     document.addEventListener('pointerdown',()=>window.review.lastClick=Date.now(),true);
@@ -56,6 +60,27 @@ try {
   });
   const params=new URLSearchParams({tgWebAppVersion:'8.0',tgWebAppPlatform:'android',tgWebAppData:'query_id=fixture&user=%7B%22id%22%3A7%7D'});
   await page.goto('https://review.invalid/#'+params);
+  assert.equal(await page.title(),'Hysteria · Управление VPN');
+  assert.equal(new URL(page.url()).origin,'https://review.invalid');
+  assert.equal(await page.locator('vite-error-overlay').count(),0);
+  await page.getByRole('button',{name:'Клиенты',exact:true}).click();
+  await page.locator('.client-row[data-id="1"]').click();
+  for(const mode of ['full','split']) {
+    if(mode==='split')await page.getByRole('button',{name:'По списку',exact:true}).click();
+    await page.getByRole('button',{name:'Получить файл в Telegram',exact:true}).click();
+    await page.getByText('Файл отправлен в твой чат с ботом',{exact:true}).waitFor();
+    const action=jobs.at(-1);
+    assert.equal(action.action,'send_profile');assert.equal(action.data.mode,mode);
+    assert.equal(action.data.id,1);
+    assert.equal(await page.locator('[data-cmd="download"]').count(),0);
+    assert.equal(await page.evaluate(()=>window.review.nativeRequests.length),0);
+    if(output)await page.screenshot({path:path.join(output,`android-chat-${mode}.png`),fullPage:true});
+    results.push({scenario:'Android chat delivery',mode,native_requests:0,action:action.action});
+  }
+  params.set('tgWebAppPlatform','ios');
+  // Force a new document so the SDK does not keep the Android session in memory.
+  await page.goto('https://review.invalid/?qa=ios#'+params);
+  assert.equal(await page.evaluate(()=>window.Telegram.WebApp.platform),'ios');
   await page.getByRole('button',{name:'Клиенты',exact:true}).click();
   await page.locator('.client-row[data-id="1"]').click();
   for(const [index,mode] of ['full','split'].entries()) {
@@ -79,7 +104,7 @@ try {
     assert.ok(calls.every(c=>!c.ignored&&c.elapsed<10000));
     assert.equal(calls.at(-1).filename,`sing-box-${mode}-client_phone.json`);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    results.push({scenario:'slow native preparation',mode,head_delay_ms:11000,requests:calls.length,latest_click_age_ms:calls.at(-1).elapsed});
+    results.push({scenario:'iOS slow native preparation',mode,head_delay_ms:11000,requests:calls.length,latest_click_age_ms:calls.at(-1).elapsed});
   }
   await page.close();
   const fallback=await browser.newPage({viewport:{width:1280,height:900},acceptDownloads:true});
@@ -99,7 +124,8 @@ try {
   assert.equal(JSON.parse(await fs.readFile(await file.path(),'utf8')).fixture,true);
   results.push({scenario:'explicit fallback save',filename:file.suggestedFilename(),downloads});
   await fallback.close();
-  const result={sdk_sha256:createHash('sha256').update(sdk).digest('hex'),actual_phone:false,results};
+  assert.deepEqual(errors,[],'Relevant browser errors');
+  const result={passed:true,browser_plugin:'not available; existing Playwright workflow',sdk_sha256:createHash('sha256').update(sdk).digest('hex'),actual_phone:false,console_errors:errors,results};
   if(output)await fs.writeFile(path.join(output,'profile-download-browser.json'),JSON.stringify(result,null,2));
   console.log(JSON.stringify(result));
 } catch(error) {

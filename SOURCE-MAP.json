@@ -1,8 +1,8 @@
 {
   "project": "hysteria-control-bot",
   "snapshot_date": "2026-10-20",
-  "visibility": "private",
-  "authorization": "User approved private publication of this project in the current chat.",
+  "visibility": "public",
+  "authorization": "User approved public publication of the sanitized source in the current chat.",
   "scope": [
     "owned Telegram bot modules",
     "owned Mini App frontend/API",
@@ -31,7 +31,7 @@
       "path": ".github/workflows/ci.yml",
       "provenance": "repository-support",
       "origin": "prepared for this private repository",
-      "sha256": "933c6c28e45a23375444bd7632a489810ef60d5700c638433c5912dc1872d798"
+      "sha256": "c5faa95def574a4d4469786a4f086055978f3c494914e445c2fa9302b2c21281"
     },
     {
       "path": ".gitignore",
@@ -51,7 +51,7 @@
       "path": "README.md",
       "provenance": "repository-support",
       "origin": "prepared for this private repository",
-      "sha256": "88cf0e3d4b5e8dc90ae3ad0aefdd0bc93a4c815d3bd7721a0c1fa9dfe969c597"
+      "sha256": "ba2affd02e844b8a9ebbad2b349da9f95104c6dbd60eaa37f70c90c8033aef43"
     },
     {
       "path": "backend/activity.py",
@@ -63,7 +63,7 @@
       "path": "backend/app.py",
       "provenance": "deployed-owned-source",
       "origin": "deployed:backend/app.py",
-      "sha256": "a87f2a7730a99fab35c49aafbed1f21ff2aea948f3276375bc3759e0175b9dec",
+      "sha256": "be84cfd1088a69e8e3cb1b1abcefaeff78df7095c0e8785879d96b7b56708961",
       "source_sha256": "6df1f681ee2ebc306c858b85959e0592664e5eaad0004dccaba40073532ddb65",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
@@ -78,7 +78,7 @@
       "path": "backend/engine.py",
       "provenance": "deployed-owned-source",
       "origin": "deployed:backend/engine.py",
-      "sha256": "85a7e7f619c7c7653e736df9e7e226406d5e4e86044933aca8ae425a745a9ca3",
+      "sha256": "393f1fe19cbd7efdb33bf0b7f0b9a6518f55cbb938f8b0598c68779df7e74da7",
       "source_sha256": "6e728e33ac430f98d45684ad8e5d63a91a37e5388a5226ec6a0cdbd2592b6c6b",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
@@ -86,15 +86,17 @@
       "path": "bot/bot.py",
       "provenance": "deployed-owned-source",
       "origin": "deployed:bot/bot.py",
-      "sha256": "515aba1facc0a3a063a0d969e0d44064e80d984978b5255759dbc7b6e8f3fc48",
-      "source_sha256": "515aba1facc0a3a063a0d969e0d44064e80d984978b5255759dbc7b6e8f3fc48"
+      "sha256": "ae8c679a975d60f1246cda5991d5fcbb375221bc18fe25b9756fd7318f63b433",
+      "source_sha256": "515aba1facc0a3a063a0d969e0d44064e80d984978b5255759dbc7b6e8f3fc48",
+      "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
     {
       "path": "bot/capabilities.py",
       "provenance": "deployed-owned-source",
       "origin": "deployed:bot/capabilities.py",
-      "sha256": "2d7d22a00b8959d157de51e9d7f0085f971f4629d728108d7138b4b1802ec0f7",
-      "source_sha256": "2d7d22a00b8959d157de51e9d7f0085f971f4629d728108d7138b4b1802ec0f7"
+      "sha256": "feb6292cedfd53a68ff9d6e9a09209696bea172e96f301e66d84586c530901b9",
+      "source_sha256": "2d7d22a00b8959d157de51e9d7f0085f971f4629d728108d7138b4b1802ec0f7",
+      "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
     {
       "path": "bot/ha.py",
@@ -115,7 +117,7 @@
       "path": "bot/navigation.py",
       "provenance": "deployed-owned-source",
       "origin": "deployed:bot/navigation.py",
-      "sha256": "7f717e748f78c86f66d073ee0dcdcf25f69587b7a78ee5b0fede32cb43a17acb",
+      "sha256": "cd3f2fcdcbcff282840bc651123d88b9fbbc9d8d55ba2dedfdb178d9719821e5",
       "source_sha256": "12d6d935defc9f10cef1385f4176de93a68668feca0d0178d82cfbdfb9a70cde",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
@@ -132,6 +134,12 @@
       "origin": "deployed:bot/probe_check.py",
       "sha256": "433cfb0741d9c5994a7494a0f14e517bb163465999b80c0f466e3a05c344fcc8",
       "source_sha256": "433cfb0741d9c5994a7494a0f14e517bb163465999b80c0f466e3a05c344fcc8"
+    },
+    {
+      "path": "bot/rich_messages.py",
+      "provenance": "repository-support",
+      "origin": "explicitly added during repository maintenance",
+      "sha256": "86f22eb3f03f81e4c1d7d8d61152734eb88367a690372cd1341980b63b2e030d"
     },
     {
       "path": "bot/scopes.py",
@@ -200,25 +208,25 @@
       "path": "docs/ARCHITECTURE.md",
       "provenance": "repository-support",
       "origin": "prepared for this private repository",
-      "sha256": "0d34de796fa3d7162a2e00cdc4d9aa40187d5049fc6ec4212e34bd982c1ab6cf"
+      "sha256": "079ec97013e200257fe6ddae0b589aae65947fd93cbe837e9d7d57124945a965"
     },
     {
       "path": "docs/OPERATIONS.md",
       "provenance": "repository-support",
       "origin": "prepared for this private repository",
-      "sha256": "1982ca653350a9ced93aa58908051ea38cc2a2638da5c866b4371f9beff4aa05"
+      "sha256": "3125e5e1a3db81aeae598200e869d9617f5992c5f024b40bb73ac1b2374633c3"
     },
     {
       "path": "docs/TESTING.md",
       "provenance": "repository-support",
       "origin": "prepared for this private repository",
-      "sha256": "765b544f80b0385481135ef453c883f732c64ae7ce57cfcfd06079e628b85991"
+      "sha256": "7b385ceab5c3e1a37df53b1624b51bb6a9a86fd15385530cc218fe869dc99d1e"
     },
     {
       "path": "frontend/app.js",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/frontend/app.js",
-      "sha256": "0b614c226b39b1822332555ef6f3b024f44dfd99013ef5af439f9c53cc3b277e",
+      "sha256": "27b265e2234451957f67faec3eebaf39881ae9b624804a860ab8e8ed38941dbc",
       "source_sha256": "5561b997e1f0b88ca55f71d1692eeb238dc6264d62907deec5124f67eeec8e18",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
@@ -226,7 +234,7 @@
       "path": "frontend/download.js",
       "provenance": "local-owned-source",
       "origin": "Own profile download implementation and regression tests, 2026-10-29",
-      "sha256": "0dbbd891a71382413c3fa38af667ed461afa8de37661e14d0bfb5f8b8abcb444"
+      "sha256": "b5c5d7ae636434074609490ada49aa3825a87dd5b0c1dadd32c78cabe8d08152"
     },
     {
       "path": "frontend/index.html",
@@ -239,7 +247,7 @@
       "path": "frontend/logic.js",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/frontend/logic.js",
-      "sha256": "d8ab129c1e3fbf783ec05f53151ed8a68a9249caf8c95103041515ee73de87b9",
+      "sha256": "57c76729266a01409c996dd84f76ac51b86fd45fc782d506b55b210871a40789",
       "source_sha256": "1c26860f495cf4a9504360844693c6b165e674daec640a32d56302ae4d249c5f",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
@@ -255,7 +263,7 @@
       "path": "frontend/style.css",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/frontend/style.css",
-      "sha256": "33dda2149c406f3905ff20c8eebafa31393c7f946f8eecb17e53e4c88092e9ae",
+      "sha256": "bb9e42a66a341e5e2eec95d6bc7ba1eeab57dfa8ab9d78c0e8ee7970a56928db",
       "source_sha256": "a27ca4aeea36cdbd5efe3473b7c0c836301d55ab23350d0b76bef149c2b668a7",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
@@ -271,7 +279,7 @@
       "path": "package.json",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/package.json",
-      "sha256": "00b3b1a6b62aeb1039dd52a345ab43d81b25feed7efbb4b002080b6f296ffc32",
+      "sha256": "ff0057d88a3e0e2cb33925cb5354f54fbf140f22417889b6e6c8fcef57b3ac5d",
       "source_sha256": "8806fa733811030d8098434d7c199d38a51c95ac61bca864badb31d351e0aa7d",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
@@ -317,13 +325,13 @@
       "path": "tests/download.test.js",
       "provenance": "local-owned-source",
       "origin": "Own profile download implementation and regression tests, 2026-10-29",
-      "sha256": "a652c3555d118aea5d09e81ecdca066b1d5d4d493aefee1335b186ea5934dd23"
+      "sha256": "857904fd906c7251c84d48ae1f5b7296dd8ccadba9d3199f67ab062706e152e7"
     },
     {
       "path": "tests/fixture-server.mjs",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/tests/fixture-server.mjs",
-      "sha256": "e2c15cc0840f598bdb879db2793e994e3fe21345dc718891f401c567d159941e",
+      "sha256": "b3ace641c424e8bab8f0286b3478d2c70a46dd29f7f96d38f134cbde7f15fee6",
       "source_sha256": "319d7609478a77d46e00315af05c440fe12464e05a1ddb11247d2bfd4862edab",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
@@ -331,7 +339,7 @@
       "path": "tests/profile-download.browser.mjs",
       "provenance": "local-owned-source",
       "origin": "Own slow-network profile download browser regression, 2026-10-30",
-      "sha256": "3bf6155771d1025ab31b16c685a2050b2339d28ccd499d3a41849e943436dd00"
+      "sha256": "d3e1b9ed563423eedaa651ccfeb830b054e771aae3b0f906a2f9aa689396176e"
     },
     {
       "path": "tests/run_bot_regression.py",
@@ -348,6 +356,12 @@
       "sha256": "333b8cc7a6ad03e705ff9efd193506c012acafb73c3c846dd6aa704e28a13a2d"
     },
     {
+      "path": "tests/single-server.browser.mjs",
+      "provenance": "repository-support",
+      "origin": "explicitly added during repository maintenance",
+      "sha256": "ec9e6dc45d5d4a9f075848c6e399dfa7a4991f8e992c65839f396b13ebc453d9"
+    },
+    {
       "path": "tests/test_activity.py",
       "provenance": "local-owned-source",
       "origin": "Own client last-online implementation and regression tests, 2026-10-29",
@@ -357,7 +371,7 @@
       "path": "tests/test_backend.py",
       "provenance": "local-owned-source",
       "origin": "hysteria-mini-app/tests/test_backend.py",
-      "sha256": "dcf052fba9a0cbdaa4e63ce7fd4ab91ba421741b5deac478d9f87cf651ee8733",
+      "sha256": "599c6aee4f4ae34c88be0d3c242b958122a8a3aaf84e08064680eb9a4230c976",
       "source_sha256": "cfe37d8d11cda382b094fc1b7e6cb24c107902885a41aa43865daa9d72691d2a",
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
@@ -370,10 +384,40 @@
       "adaptation": "Repository maintenance or portable test paths; compare with captured source hash."
     },
     {
+      "path": "tests/test_download_resume.py",
+      "provenance": "repository-support",
+      "origin": "explicitly added during repository maintenance",
+      "sha256": "2ab9ad42338aac2210609ffc04db2717827a8829f7f0ee89299fea49610c88ea"
+    },
+    {
+      "path": "tests/test_failures.py",
+      "provenance": "repository-support",
+      "origin": "explicitly added during repository maintenance",
+      "sha256": "7d642e530999fe447a78a017d3550c409f62de564421d00bbea82f8aca2775fa"
+    },
+    {
+      "path": "tests/test_protocol_updates.py",
+      "provenance": "repository-support",
+      "origin": "explicitly added during repository maintenance",
+      "sha256": "fe69f39bc8ea68af72446053507073a245baa717a6c0e8bc14dd8fe5772d88b8"
+    },
+    {
+      "path": "tests/test_rich_messages.py",
+      "provenance": "repository-support",
+      "origin": "explicitly added during repository maintenance",
+      "sha256": "eceb357be789b0496da12ab15e94fcef0b65e0e701beb5e02cf4f0f80ff883e5"
+    },
+    {
       "path": "tests/test_scopes.py",
       "provenance": "local-owned-source",
       "origin": "Owned server-scoped clients and profile regression, 2026-11-02",
       "sha256": "54059d2bed3293c4149f692446e2ffeeb942fc088bf3b0a20f46f92ba4a8e9e6"
+    },
+    {
+      "path": "tests/test_single_node.py",
+      "provenance": "repository-support",
+      "origin": "explicitly added during repository maintenance",
+      "sha256": "4ff4decbb406e78e9a4763ecfdda1a73561d7d0c19f8ad4be369454151ea0d78"
     },
     {
       "path": "tests/ui-logic.test.js",
@@ -387,7 +431,13 @@
       "path": "tools/check_source_package.py",
       "provenance": "repository-support",
       "origin": "prepared for this private repository",
-      "sha256": "2dbea47e84c8b37ed0512e8aae60b5169e7927051e193e31131e102980504461"
+      "sha256": "0aac8ad76d6024cc2f28fb9881db920e818e6dfab5ee914e0bf8956a2551def2"
+    },
+    {
+      "path": "tools/run_failure_tests.py",
+      "provenance": "repository-support",
+      "origin": "explicitly added during repository maintenance",
+      "sha256": "621b73e6cf685f384364adeb8a51375472fab07abc9b2e2d451a9355d3116e7a"
     },
     {
       "path": "tools/run_python_tests.py",

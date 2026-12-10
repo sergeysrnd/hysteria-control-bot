@@ -9,6 +9,9 @@ function profileLink(download, origin) {
 
 export function saveProfile(download, {telegram, document, origin, cancelled = () => {}, completed = () => {}}) {
   const {url,name} = profileLink(download, origin);
+  if (telegram?.platform === 'android') {
+    throw new Error('На Android получи файл в чат кнопкой «Получить файл в Telegram».');
+  }
   if (telegram?.isVersionAtLeast?.('8.0') && telegram.downloadFile) {
     telegram.downloadFile({url, file_name:name}, accepted => {if (!accepted) cancelled(); completed(accepted);});
     return;

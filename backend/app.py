@@ -73,10 +73,15 @@ class Jobs:
             job = {'id': jid, 'action': action, 'target': str(data.get('id', data.get('node', data.get('name', ''))))[:80],
                    'status': 'queued', 'message': 'Операция в очереди', 'created': time.time(), 'current': 0, 'total': 1}
             self.items[jid] = (key, digest, job)
+            try:
+                self._save(jid)
+            except Exception:
+                # Nothing was queued; a failed durable write must not block recovery.
+                self.items.pop(jid,None)
+                raise
             if len(self.items) > 100:
                 oldest = min(self.items, key=lambda k: self.items[k][2]['created'])
                 del self.items[oldest]
-            self._save(jid)
             self.queue.put_nowait((jid, copy.deepcopy(data)))
             return copy.deepcopy(job)
 
@@ -96,7 +101,9 @@ class Jobs:
     def file(self, token, consume=True):
         with self.lock:
             now = time.time()
-            self.files = {k: v for k, v in self.files.items() if v['expires'] > now and v['uses'] < 3}
+            # Native downloaders probe and retry URLs, sometimes using byte ranges.
+            # Expiry bounds the capability; a request count must not break resumes.
+            self.files = {k: v for k, v in self.files.items() if v['expires'] > now}
             value = self.files.get(token)
             if not value:
                 return None
@@ -174,13 +181,15 @@ class Handler(BaseHTTPRequestHandler):
         # Never log Authorization, initData or short-lived download capability URLs.
         pass
 
-    def response(self, code, value, content_type='application/json; charset=utf-8', filename=None, head=False):
+    def response(self, code, value, content_type='application/json; charset=utf-8', filename=None, head=False, headers=None):
         body = json.dumps(value, ensure_ascii=False).encode() if not isinstance(value, bytes) else value
         self.send_response(code)
         self.send_header('Content-Type', content_type)
         self.send_header('Content-Length', str(len(body)))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
+        for key, value in (headers or {}).items():
+            self.send_header(key, value)
         if filename:
             self.send_header('Content-Disposition', 'attachment; filename="' + re.sub(r'[^A-Za-z0-9_.-]', '_', filename) + '"')
             self.send_header('Access-Control-Allow-Origin', 'https://web.telegram.org')
@@ -202,7 +211,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             path = urlsplit(self.path).path
             if self.command in ('GET', 'HEAD') and path == '/api/health':
-                return self.response(200, {'ok': True, 'serverScopes': True}, head=head)
+                return self.response(200, {'ok': True, 'serverScopes': getattr(self.server, 'server_scopes', True)}, head=head)
             if self.command in ('GET', 'HEAD') and path.startswith('/api/download/'):
                 parts = path.removeprefix('/api/download/').split('/')
                 token = parts[0]
@@ -213,7 +222,32 @@ class Handler(BaseHTTPRequestHandler):
                     return self.response(410, {'error': 'Ссылка истекла. Скачай профиль заново из карточки.'}, head=head)
                 if len(parts) == 2 and parts[1] != value[0]:
                     return self.response(404, {'error': 'Ссылка недействительна'}, head=head)
-                return self.response(200, value[1], filename=value[0], head=head)
+                name, content = value
+                headers = {'Accept-Ranges': 'bytes'}
+                requested = self.headers.get('Range')
+                if requested:
+                    match = re.fullmatch(r'bytes=(\d*)-(\d*)', requested.strip())
+                    total = len(content)
+                    start, end = 0, total - 1
+                    try:
+                        if not match or not any(match.groups()):
+                            raise ValueError()
+                        first, last = match.groups()
+                        if first:
+                            start = int(first)
+                            end = min(int(last), total - 1) if last else total - 1
+                        else:
+                            suffix = int(last)
+                            if suffix <= 0:
+                                raise ValueError()
+                            start = max(0, total - suffix)
+                        if start < 0 or start >= total or end < start:
+                            raise ValueError()
+                    except ValueError:
+                        return self.response(416, b'', head=head, headers={'Content-Range': f'bytes */{total}', **headers})
+                    headers['Content-Range'] = f'bytes {start}-{end}/{total}'
+                    return self.response(206, content[start:end+1], filename=name, head=head, headers=headers)
+                return self.response(200, content, filename=name, head=head, headers=headers)
             body = {}
             if self.command == 'POST':
                 origin = self.headers.get('Origin')
@@ -262,6 +296,7 @@ def main():
     thread.start()
     server = ThreadingHTTPServer(('127.0.0.1', 18120), Handler)
     server.jobs, server.sessions = jobs, Sessions(settings['bot_token'], settings['owner_id'])
+    server.server_scopes = bool(settings.get('replica'))
     logging.info('Owner Mini App API ready on loopback')
     server.timeout = 2
     while thread.is_alive():
