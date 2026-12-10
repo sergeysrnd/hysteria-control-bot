@@ -29,4 +29,5 @@ jobs:
       - run: node node_modules/playwright-core/cli.js install --with-deps chromium
       - run: npm run test:download-ui
       - run: npm run test:scopes-ui
+      - run: npm run test:single-ui
       - run: python tools/check_source_package.py

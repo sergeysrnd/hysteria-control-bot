@@ -10,7 +10,9 @@
     "test:preview": "node tests/fixture-server.mjs",
     "test:download-ui": "node tests/profile-download.browser.mjs",
     "test:scopes-ui": "node tests/server-scopes.browser.mjs",
-    "test:python": "python tools/run_python_tests.py"
+    "test:single-ui": "node tests/single-server.browser.mjs",
+    "test:python": "python tools/run_python_tests.py",
+    "test:failures": "python tools/run_failure_tests.py"
   },
   "devDependencies": {
     "@fontsource/inter": "5.2.8",

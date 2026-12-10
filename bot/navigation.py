@@ -1,7 +1,9 @@
 """A persistent Telegram control message; documents and alerts stay separate."""
 import copy
+import logging
 import secrets
 import time
+from rich_messages import build_message, can_fallback
 
 
 def enhance_bot(Base,UserError,NO_EXPIRY):
@@ -12,6 +14,32 @@ def enhance_bot(Base,UserError,NO_EXPIRY):
             self.screen_id=saved.get('message_id')
             self.list_context=saved.get('list',{'page':0,'mode':'all'})
             self._payload=None; self._rows=[]; self._interaction=False; self._notice=''; self._card=None; self._section='menu'; self._creating=False
+            self.rich_messages=bool(self.s.get('rich_messages',False))
+
+        def send_screen(self,method,payload):
+            if not self.rich_messages:
+                return self.telegram(method,payload)
+            try:
+                content=build_message(payload['text'],payload['reply_markup']['inline_keyboard'],
+                    section=self._section,card=self._card,settings=self.s,
+                    probe=self.store.read('probe.json',None) if self._section=='menu' else None)
+            except (ValueError,KeyError,TypeError):
+                logging.warning('Rich presentation unavailable; using classic menu')
+                return self.telegram(method,payload)
+            wire={'chat_id':payload['chat_id'],'rich_message':content}
+            # Clear an old inline keyboard when converting its message to Rich.
+            if method=='editMessageText':
+                wire.update(message_id=payload['message_id'],reply_markup={'inline_keyboard':[]})
+            try:
+                result=self.telegram('sendRichMessage' if method=='sendMessage' else method,wire)
+                logging.info('Bot control message rendered: rich')
+                return result
+            except RuntimeError as error:
+                if not can_fallback(error):
+                    raise
+                self.rich_messages=False
+                logging.warning('Rich presentation rejected; using classic menu')
+                return self.telegram(method,payload)
 
         def fresh_menu(self):
             # /start must be visible at the bottom, even when the menu is unchanged.
@@ -62,7 +90,7 @@ def enhance_bot(Base,UserError,NO_EXPIRY):
             if self.screen_id and payload==self._payload: return {'message_id':self.screen_id}
             if self.screen_id:
                 try:
-                    result=self.telegram('editMessageText',dict(payload,message_id=self.screen_id))
+                    result=self.send_screen('editMessageText',dict(payload,message_id=self.screen_id))
                     self._payload=payload; return result
                 except RuntimeError as error:
                     description=getattr(error,'description','').lower()
@@ -70,7 +98,7 @@ def enhance_bot(Base,UserError,NO_EXPIRY):
                         self._payload=payload; return {'message_id':self.screen_id}
                     if not any(x in description for x in ('message to edit not found',"message can't be edited",'message_id_invalid')): raise
                     self.screen_id=None
-            result=self.telegram('sendMessage',payload)
+            result=self.send_screen('sendMessage',payload)
             self.screen_id=result.get('message_id') if isinstance(result,dict) else None
             self._payload=payload; self.persist_navigation(); return result
 

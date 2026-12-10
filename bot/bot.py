@@ -57,6 +57,8 @@ class Panel:
     def request(self, path, data=None, login=False, retry=0, timeout=15):
         if not login and self.token is None:
             result = self.request('/auth/login', {'username': self.s['panel_username'], 'pass': self.s['panel_password']}, True)
+            if not isinstance(result,dict) or not isinstance(result.get('accessToken'),str) or not result['accessToken'].strip():
+                raise UserError('Панель не подтвердила вход. Попробуй позже.')
             self.token = result['accessToken']
         # H-UI limits bursts. Keep the bot below four requests per second.
         delay = .26 - (time.monotonic()-self.last_request)
@@ -72,6 +74,8 @@ class Panel:
                 result = json.load(response)
         except Exception:
             raise UserError('Панель временно недоступна. Попробуй позже.') from None
+        if not isinstance(result,dict):
+            raise UserError('Панель вернула неожиданный ответ. Попробуй позже.')
         if result.get('type') != 'ok':
             message = str(result.get('message', 'Ошибка панели'))
             if 'click too fast' in message.lower() and retry < 2:

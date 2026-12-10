@@ -43,7 +43,9 @@ class Engine:
             def request(self, path, data=None, login=False, retry=0, timeout=5):
                 return super().request(path, data, login, retry, timeout)
 
-        self.primary, self.backup = FastPanel(settings), FastPanel(settings['replica'])
+        self.multi = bool(settings.get('replica'))
+        self.primary = FastPanel(settings)
+        self.backup = FastPanel(settings['replica']) if self.multi else None
         self.store = Store(state_dir)
         # Seed the established replica password stamps. An empty stamp file would
         # make the existing bot helper unnecessarily reconnect every client once.
@@ -52,19 +54,23 @@ class Engine:
         if not stamp_path.exists() and existing_stamps.exists():
             self.store.write('ha-password-stamps.json', json.loads(existing_stamps.read_text()))
         self.panel = ReplicatedPanel(self.primary, self.backup, self.store, UserError,
-                                    settings.get('client_scope_directory', '/var/lib/hui-client-scopes'))
-        self.ops = {
-            'primary': ServerOps(settings, self.primary),
-            'backup': ServerOps(dict(settings, health_config=settings['replica']['health_config']), self.backup)}
-        self.panels = {'primary': self.primary, 'backup': self.backup}
+                                    settings.get('client_scope_directory', '/var/lib/hui-client-scopes')) if self.multi else self.primary
+        self.ops = {'primary': ServerOps(settings, self.primary)}
+        self.panels = {'primary': self.primary}
+        if self.multi:
+            self.ops['backup'] = ServerOps(dict(settings, health_config=settings['replica']['health_config']), self.backup)
+            self.panels['backup'] = self.backup
         self.probes = self.store.read('miniapp-probes.json', {})
         self.client_rows = []
         self.activity = ActivityTracker(self.store)
 
     def snapshot(self):
+        self.multi = bool(self.s.get('replica'))
         nodes, accounts, errors = [], {}, []
-        for key, title, address in [('primary', 'Основной', self.s['server']),
-                                    ('backup', 'Резервный', self.s['replica']['server'])]:
+        node_specs = [('primary', 'Основной' if self.multi else 'VPN', self.s['server'])]
+        if self.multi:
+            node_specs.append(('backup', 'Резервный', self.s['replica']['server']))
+        for key, title, address in node_specs:
             p = self.panels[key]
             node = {'id': key, 'title': title, 'address': address, 'panel': False,
                     'running': None, 'checked': time.time(), 'probe': self.probes.get(key)}
@@ -88,26 +94,33 @@ class Engine:
             except Exception:
                 accounts[key] = None
             nodes.append(node)
-        replica = {a['username']: a for a in accounts['backup'] or []}
+        replica = {a['username']: a for a in accounts.get('backup') or []}
         self.activity.update(accounts, int(time.time() * 1000))
         if any(rows is not None for rows in accounts.values()):
-            merged = self.panel.merge_accounts(accounts)
+            if self.multi:
+                merged = self.panel.merge_accounts(accounts)
+            else:
+                from scopes import decorate
+                merged = [decorate(a, 'primary', 'primary') for a in accounts['primary'] or []]
             self.client_rows = [public_client(a, replica.get(a['username'])
                 if a['homeNode'] == 'primary' and a['scope'] == 'both' else None) for a in merged]
         for row in self.client_rows:
             row['activity'] = self.activity.client(row)
-        return {'nodes': nodes, 'clients': self.client_rows, 'features': {'serverScopes': True},
+        return {'nodes': nodes, 'clients': self.client_rows, 'features': {'serverScopes': self.multi},
                 'clientsAvailable': any(rows is not None for rows in accounts.values()),
                 'clientsChecked': time.time() if any(rows is not None for rows in accounts.values()) else None,
                 'checked': time.time(), 'errors': errors,
                 'sync': self.store.read('ha-status.json', {'ok': None}),
-                'limitsPerNode': True}
+                'limitsPerNode': self.multi}
 
     def account(self, aid, expected=None):
         a = self.panel.account(aid) if hasattr(self.panel, 'account') else next(
             (a for a in self.primary.accounts() if a['role'] != 'admin' and str(a['id']) == str(aid)), None)
         if not a:
             raise self.UserError('Клиент не найден. Обнови список.')
+        if not self.s.get('replica'):
+            from scopes import decorate
+            a = decorate(a, 'primary', 'primary')
         if expected is not None and (not expected or revision(a) != expected):
             raise self.UserError('Клиент изменился. Обнови карточку перед повторной операцией.')
         return a
@@ -132,6 +145,10 @@ class Engine:
         if mode not in ('full', 'split'):
             raise ValueError('Неизвестный формат профиля.')
         from scopes import build_profile
+        if not self.s.get('replica'):
+            if scope not in (None, 'both', 'primary'):
+                raise ValueError('Этот сервер недоступен.')
+            scope = 'primary'
         return build_profile(self.s, self.panels, a, mode, scope)
 
     def execute(self, action, data, progress):
@@ -139,10 +156,12 @@ class Engine:
             # The bot is a separate process and can rotate passwords between jobs.
             self.panel.passwords.clear()
         if action == 'refresh':
-            progress('Обновляю состояние обоих серверов', 0, 2)
+            progress('Обновляю состояние серверов' if self.s.get('replica') else 'Обновляю состояние сервера', 0, len(self.panels))
             return {'message': 'Состояние обновлено'}
         if action == 'probe':
-            keys = [data['node']] if data.get('node') in self.panels else ['primary', 'backup']
+            if data.get('node') and data['node'] not in self.panels:
+                raise ValueError('Этот сервер недоступен.')
+            keys = [data['node']] if data.get('node') else list(self.panels)
             outcomes = []
             for index, key in enumerate(keys):
                 title = 'основного' if key == 'primary' else 'резервного'
@@ -181,6 +200,8 @@ class Engine:
             self.store.write('miniapp-probes.json', self.probes)
             return {'message': 'Hysteria остановлена' if not desired else 'Hysteria работает. Для проверки трафика запусти проверку подключения.'}
         if action == 'sync':
+            if not self.s.get('replica'):
+                raise ValueError('Для одного сервера синхронизация не требуется.')
             progress('Синхронизирую клиентов с резервным сервером', 0, 2)
             self.panel.passwords.clear()
             self.panel.sync()
@@ -188,6 +209,10 @@ class Engine:
         if action == 'create':
             from scopes import TITLES, scope_nodes
             scope = data.get('scope', 'both')
+            if not self.s.get('replica'):
+                if scope not in ('both', 'primary'):
+                    raise ValueError('Этот сервер недоступен.')
+                scope = 'primary'
             scope_nodes(scope)
             name = str(data.get('name', '')).strip()
             if not re.fullmatch(r'[A-Za-z0-9_]{1,24}', name) or name.startswith('client_'):
@@ -198,10 +223,14 @@ class Engine:
             remark = self.remark(data.get('remark', ''))
             username = 'client_' + name
             progress('Создаю клиента: ' + TITLES[scope].lower(), 0, len(scope_nodes(scope)))
-            self.panel.create_client({'username': username, 'pass': secrets.token_hex(16),
+            payload = {'username': username, 'pass': secrets.token_hex(16),
                 'conPass': secrets.token_hex(16), 'quota': gb * 1024**3 if gb else -1,
                 'expireTime': int((time.time() + days * 86400) * 1000) if days else self.NO_EXPIRY,
-                'deviceNo': devices, 'deleted': 0, 'remark': remark}, scope)
+                'deviceNo': devices, 'deleted': 0, 'remark': remark}
+            if self.s.get('replica'):
+                self.panel.create_client(payload, scope)
+            else:
+                self.primary.request('/account/saveAccount', payload)
             node = 'backup' if scope == 'backup' else 'primary'
             a = next(a for a in self.panels[node].accounts() if a['username'] == username)
             aid = 'b' + str(a['id']) if node == 'backup' else a['id']

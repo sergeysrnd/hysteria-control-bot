@@ -8,8 +8,8 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 data = json.loads((ROOT / 'SOURCE-MAP.json').read_text(encoding='utf-8'))
-assert data['visibility'] == 'private'
-assert data['authorization'] == 'User approved private publication of this project in the current chat.'
+assert data['visibility'] == 'public'
+assert data['authorization'] == 'User approved public publication of the sanitized source in the current chat.'
 expected = {entry['path']: entry for entry in data['files']}
 assert len(expected) == len(data['files']), 'Duplicate allowlist path'
 skip = {'.git', 'node_modules', 'dist', '__pycache__', '.venv', 'venv', 'coverage'}

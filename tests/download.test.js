@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {saveProfile, ProfileDownload} from '../frontend/download.js';
 
 test('a prepared file belongs to the selected server as well as client and mode',async()=>{
-  const now=Date.now(), origin='https://tgbot.batldc.ru', name='sing-box-full-backup-client_fixture.json';
+  const now=Date.now(), origin='https://miniapp.example.test', name='sing-box-full-backup-client_fixture.json';
   const request=async()=>({ok:true,headers:new Headers({'Content-Type':'application/json','Content-Disposition':`attachment; filename="${name}"`})});
   const download={name,url:origin+'/api/download/'+'b'.repeat(43)+'/'+name,expires:now/1000+120};
   const owner={id:1,mode:'full',scope:'backup',revision:'fixture'};
@@ -17,7 +17,7 @@ test('a prepared file belongs to the selected server as well as client and mode'
   assert.equal(state.view(owner).phase,'ready');
 });
 
-const origin='https://tgbot.batldc.ru';
+const origin='https://miniapp.example.test';
 const file={name:'sing-box-full-client_fixture.json',url:origin+'/api/download/'+'a'.repeat(43)+'/sing-box-full-client_fixture.json'};
 function environment(telegram) {
   const events=[], link={click(){events.push(['click',this.href,this.download]);},remove(){events.push(['remove']);}};
@@ -34,6 +34,12 @@ test('native Telegram download gets the same URL and full filename',()=>{
   const env=environment({isVersionAtLeast:v=>v==='8.0',downloadFile:params=>{sent=params;}});
   saveProfile(file,env.options);
   assert.deepEqual(sent,{url:file.url,file_name:file.name});assert.deepEqual(env.events,[]);
+});
+
+test('Android never starts the background system downloader for a profile',()=>{
+  const env=environment({platform:'android',isVersionAtLeast:()=>true,downloadFile:()=>assert.fail('Android native downloader must not start')});
+  assert.throws(()=>saveProfile(file,env.options),/Получить файл в Telegram/);
+  assert.deepEqual(env.events,[]);
 });
 test('a cancelled native popup never starts a second download',()=>{
   let cancelled=0;

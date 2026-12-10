@@ -36,14 +36,14 @@ export function clientActivity(account, now = Date.now()) {
   const observed = seen != null && seen >= (connected || 0);
   const uncertain = !fresh || activity?.online == null;
   const exact = value => new Date(value).toLocaleString('ru-RU', {timeZone:'Europe/Moscow',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}) + ' МСК';
-  if (fresh && activity.online === true) return {label:'Сейчас онлайн', detail:'Подключён хотя бы к одному серверу.', timestamp};
+  if (fresh && activity.online === true) return {label:'Сейчас онлайн', detail:account.nodes?.length === 1 ? 'Подключён к VPN-серверу.' : 'Подключён хотя бы к одному серверу.', timestamp};
   if (timestamp) return {
     label:`${observed ? 'Был онлайн' : 'Подключался'}: ${ago(timestamp / 1000, now / 1000)}`,
     detail:`${observed ? 'Последняя активность' : 'Последнее подключение'}: ${exact(timestamp)}.${uncertain ? ' Текущий статус уточняется.' : ''}`,
     timestamp
   };
   return {label:uncertain ? 'Статус уточняется' : 'Подключений пока не было',
-    detail:uncertain ? 'Нет свежих данных обоих серверов.' : 'На обоих серверах ещё нет данных о подключениях.', timestamp:null};
+    detail:uncertain ? (account.nodes?.length === 1 ? 'Нет свежих данных сервера.' : 'Нет свежих данных обоих серверов.') : (account.nodes?.length === 1 ? 'Ещё нет данных о подключениях.' : 'На обоих серверах ещё нет данных о подключениях.'), timestamp:null};
 }
 export function percent(value) {
   return value != null && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 100

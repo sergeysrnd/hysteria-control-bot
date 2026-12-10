@@ -34,6 +34,19 @@ def saved_matches(expected,actual):
     return expected==actual
 
 
+def hui_config_payload(config):
+    """Materialize Hysteria's false defaults required by the H-UI proxy DTO."""
+    result=copy.deepcopy(config)
+    masquerade=result.get('masquerade')
+    proxy=masquerade.get('proxy') if isinstance(masquerade,dict) else None
+    if isinstance(proxy,dict):
+        # H-UI GET can return null here, but its update validator requires bools.
+        for key in ('rewriteHost','insecure','xForwarded'):
+            if proxy.get(key) is None:
+                proxy[key]=False
+    return result
+
+
 def redact(value):
     if isinstance(value,dict):
         return {k: ('[скрыто]' if re.search(r'pass|secret|token|auth|conPass',k,re.I) else redact(v)) for k,v in value.items()}
@@ -241,19 +254,22 @@ class Tools:
 
     def apply(self,config):
         old=self.config(); backup=self.archive('Перед изменением протокола')
+        candidate=hui_config_payload(config)
         running=self.panel.request('/monitor/monitorHysteria2').get('running',False)
         try:
-            self.panel.request('/config/updateHysteria2Config',config)
+            self.panel.request('/config/updateHysteria2Config',candidate)
             after=self.config()
-            if not saved_matches(config,after): raise ValueError('Панель не сохранила настройки полностью.')
+            if not saved_matches(candidate,after): raise ValueError('Панель не сохранила настройки полностью.')
             self.bot.sync_protocol()
             if running and not self.bot.ops.probe()['ok']: raise ValueError('Проверка подключения после изменения не прошла.')
             return backup
         except Exception:
-            self.panel.request('/config/updateHysteria2Config',old)
+            self.panel.request('/config/updateHysteria2Config',hui_config_payload(old))
             # A failed start can leave the process stopped; explicitly restore it.
             if running:
                 self.panel.request('/config/updateConfigs',{'configUpdateDtos':[{'key':'HYSTERIA2_ENABLE','value':'1'}]})
+            if not saved_matches(hui_config_payload(old),self.config()):
+                raise RuntimeError('Rollback configuration could not be verified') from None
             self.bot.sync_protocol()
             if running and not self.bot.ops.probe()['ok']: raise RuntimeError('Rollback could not be verified') from None
             raise ValueError('Изменение не прошло проверку. Прежние настройки восстановлены.') from None
@@ -588,6 +604,9 @@ def extend_bot(Base,UserError,NO_EXPIRY):
                         self.panel.request('/config/updateConfigs',{'configUpdateDtos':[{'key':'HYSTERIA2_ENABLE','value':'0'}]})
                         self.panel.request('/hysteria2/hysteria2ChangeVersion',{'version':current},timeout=45)
                         self.panel.request('/config/updateConfigs',{'configUpdateDtos':[{'key':'HYSTERIA2_ENABLE','value':'1' if was_running else '0'}]})
+                        restored=self.panel.request('/monitor/monitorHysteria2')
+                        if restored.get('version')!=current or bool(restored.get('running'))!=was_running:
+                            raise RuntimeError('Version rollback not verified') from None
                         if was_running and not self.ops.probe()['ok']: raise RuntimeError('Version rollback not verified') from None
                         raise ValueError('Новая версия не прошла проверку. Восстановлена прежняя версия.') from None
                     if not was_running:
